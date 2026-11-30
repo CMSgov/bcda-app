@@ -334,6 +334,8 @@ func (h *Handler) JobStatus(w http.ResponseWriter, r *http.Request) {
 			JobID:               job.ID,
 		}
 
+		w.Header().Set("Expires", job.UpdatedAt.Add(h.JobTimeout).String())
+
 		// If the job should be expired, but the cleanup job hasn't run for some reason, still respond with 410
 		if job.UpdatedAt.Add(h.JobTimeout).Before(time.Now()) {
 			ctx, _ = log.WriteWarnWithFields(
@@ -346,7 +348,6 @@ func (h *Handler) JobStatus(w http.ResponseWriter, r *http.Request) {
 		}
 
 		w.Header().Set("Content-Type", constants.JsonContentType)
-		w.Header().Set("Expires", job.UpdatedAt.Add(h.JobTimeout).String())
 
 		if h.cfg.IsSharedExportModel(ad.CMSID) {
 			for _, jobKey := range jobKeys {
