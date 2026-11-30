@@ -184,6 +184,7 @@ func (w *PrepareSharedJobWorker) getBundleLastUpdated(args worker_types.PrepareS
 		return time.Time{}, fmt.Errorf("no queries provided")
 	}
 
+	// TODO: 10590 first Query is used for since, but many can be passed in
 	jobData := worker_types.JobEnqueueArgs{
 		BBBasePath:      args.BFDPath,
 		Since:           args.Queries[0].Since.String(),
