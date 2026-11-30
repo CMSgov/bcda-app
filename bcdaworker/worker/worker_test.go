@@ -955,8 +955,6 @@ func (s *WorkerTestSuite) TestCheckJobCompleteAndCleanup() {
 			defer os.RemoveAll(pDir)
 
 			f, err := os.CreateTemp(sDir, "tmp-*")
-			defer os.Remove(f.Name())
-			defer f.Close()
 			assert.NoError(t, err)
 			assert.NoError(t, f.Close())
 
