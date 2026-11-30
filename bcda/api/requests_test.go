@@ -553,24 +553,6 @@ func (s *RequestsTestSuite) TestJobStatus_SuccessReturnsProperFiles_SharedExport
 		nil,
 	)
 
-	tmp := os.TempDir()
-	origDir := os.Getenv("SHARED_EXPORT_DIR")
-	err := os.Setenv("SHARED_EXPORT_DIR", tmp)
-	assert.NoError(s.T(), err)
-	defer func() {
-		err = os.Setenv("SHARED_EXPORT_DIR", origDir)
-		assert.NoError(s.T(), err)
-	}()
-
-	for _, jobKey := range jobKeys {
-		err := utils.CreateDir(fmt.Sprintf("%s/%d", conf.GetEnv("SHARED_EXPORT_DIR"), jobKey.JobID))
-		assert.NoError(s.T(), err)
-		filePath := fmt.Sprintf("%s/%d/%s", conf.GetEnv("SHARED_EXPORT_DIR"), jobKey.JobID, jobKey.FileName)
-		file, err := os.OpenFile(filePath, os.O_APPEND|os.O_WRONLY|os.O_CREATE, 0600) // #nosec G304
-		assert.NoError(s.T(), err)
-		defer file.Close()
-	}
-
 	rr := httptest.NewRecorder()
 	req, err := http.NewRequest("GET", "http://bcda.ms.gov/api/v2/jobs/1", nil)
 	assert.NoError(s.T(), err)
