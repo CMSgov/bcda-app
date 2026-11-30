@@ -334,21 +334,27 @@ func (h *Handler) JobStatus(w http.ResponseWriter, r *http.Request) {
 			JobID:               job.ID,
 		}
 
-		scheme := "http"
-		if servicemux.IsHTTPS(r) {
-			scheme = "https"
+		// If the job should be expired, but the cleanup job hasn't run for some reason, still respond with 410
+		if job.UpdatedAt.Add(h.JobTimeout).Before(time.Now()) {
+			ctx, _ = log.WriteWarnWithFields(
+				ctx,
+				fmt.Sprintf("%s: Job is expired but was not archived in time", responseutils.NotFoundErr),
+				logrus.Fields{"resp_status": http.StatusGone, "job_id": jobID},
+			)
+			h.RespWriter.OpOutcome(ctx, w, http.StatusGone, responseutils.NotFoundErr, "")
+			return
 		}
 
-		if h.cfg.IsSharedExportModel(ad.CMSID) {
-			w.Header().Set("Content-Type", constants.JsonContentType)
-			w.Header().Set("Expires", job.UpdatedAt.Add(h.JobTimeout).String())
+		w.Header().Set("Content-Type", constants.JsonContentType)
+		w.Header().Set("Expires", job.UpdatedAt.Add(h.JobTimeout).String())
 
+		if h.cfg.IsSharedExportModel(ad.CMSID) {
 			for _, jobKey := range jobKeys {
 				urlString := fmt.Sprintf("%d/%s", jobID, strings.TrimSpace(jobKey.FileName))
 
 				if strings.TrimSpace(jobKey.FileName) == models.BlankFileName {
 					continue
-				} else if strings.Contains(jobKey.FileName, "-error.ndjson") || jobKey.FileName == constants.WarningsAndInfoFileName {
+				} else if strings.Contains(strings.ToLower(jobKey.FileName), "-error.ndjson") || jobKey.FileName == constants.WarningsAndInfoFileName {
 					fi := FileItem{
 						Type: "OperationOutcome",
 						URL:  urlString,
@@ -363,20 +369,10 @@ func (h *Handler) JobStatus(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 		} else {
-			w.Header().Set("Expires", job.UpdatedAt.Add(h.JobTimeout).String())
-
-			// If the job should be expired, but the cleanup job hasn't run for some reason, still respond with 410
-			if job.UpdatedAt.Add(h.JobTimeout).Before(time.Now()) {
-				ctx, _ = log.WriteWarnWithFields(
-					ctx,
-					fmt.Sprintf("%s: Job is expired but was not archived in time", responseutils.NotFoundErr),
-					logrus.Fields{"resp_status": http.StatusGone, "job_id": jobID},
-				)
-				h.RespWriter.OpOutcome(ctx, w, http.StatusGone, responseutils.NotFoundErr, "")
-				return
+			scheme := "http"
+			if servicemux.IsHTTPS(r) {
+				scheme = "https"
 			}
-
-			w.Header().Set("Content-Type", constants.JsonContentType)
 
 			// Add warnings-and-info file to Errors array if it exists
 			filePath := fmt.Sprintf("%s/%d/%s", conf.GetEnv("FHIR_PAYLOAD_DIR"), jobID, constants.WarningsAndInfoFileName)
