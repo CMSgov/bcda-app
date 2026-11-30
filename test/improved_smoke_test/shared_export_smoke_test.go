@@ -53,7 +53,6 @@ func TestSmokeTestsSuite(t *testing.T) {
 
 func (s *SharedBackendSmokeTests) SetupSuite() {
 	// TODO: BCDA-10508 configure to run locally
-	s.environment = "local"
 	if s.environment == "local" {
 		s.configureLocalTest()
 		return
