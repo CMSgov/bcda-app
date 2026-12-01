@@ -968,7 +968,6 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 			`{
 				"source_query": "https://test.test.cms.gov/v3/Patient&params=test",
 				"system": "test-system",
-				
 				"queries": [
 					{
 						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
@@ -1268,8 +1267,7 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 			"invalid _typeFilter value",
 			`{
 				"source_query": "https://test.test.cms.gov/v3/Patient&params=test",
-				"system": "test-system",
-				
+				"system": "test-system",				
 				"tracking_id": "test-tracking-id",
 				"queries": [
 					{
@@ -1317,8 +1315,7 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 			"invalid _typeFilter sub query params",
 			`{
 				"source_query": "https://test.test.cms.gov/v3/Patient&params=test",
-				"system": "test-system",
-				
+				"system": "test-system",				
 				"tracking_id": "test-tracking-id",
 				"queries": [
 					{
@@ -1378,8 +1375,7 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 			"invalid _typeFilter resource type",
 			`{
 				"source_query": "https://test.test.cms.gov/v3/Patient&params=test",
-				"system": "test-system",
-				
+				"system": "test-system",				
 				"tracking_id": "test-tracking-id",
 				"queries": [
 					{
@@ -1439,8 +1435,7 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 			"invalid filters key",
 			`{
 				"source_query": "https://test.test.cms.gov/v3/Patient&params=test",
-				"system": "test-system",
-				
+				"system": "test-system",				
 				"tracking_id": "test-tracking-id",
 				"queries": [
 					{
