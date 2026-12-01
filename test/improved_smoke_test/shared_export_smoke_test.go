@@ -64,7 +64,8 @@ func (s *SharedBackendSmokeTests) SetupSuite() {
 
 	scs := conf.GetEnv("SHARED_CLIENT_SECRET")
 	require.NotEmpty(s.T(), scs, "SHARED_CLIENT_SECRET env var not set")
-	s.sharedAccessACO.ClientID = scs
+	require.NotNil(s.T(), scs, "SHARED_CLIENT_SECRET env var not set")
+	s.sharedAccessACO.ClientSecret = scs
 
 	nsci := conf.GetEnv("NON_SHARED_CLIENT_ID")
 	require.NotEmpty(s.T(), nsci, "NON_SHARED_CLIENT_ID env var not set")
@@ -72,7 +73,7 @@ func (s *SharedBackendSmokeTests) SetupSuite() {
 
 	nscs := conf.GetEnv("NON_SHARED_CLIENT_SECRET")
 	require.NotEmpty(s.T(), nscs, "NON_SHARED_CLIENT_SECRET env var not set")
-	s.nonSharedAccessACO.ClientID = nscs
+	s.nonSharedAccessACO.ClientSecret = nscs
 
 	s.host = conf.GetEnv("API_HOST")
 	require.NotEmpty(s.T(), s.host, "API_HOST env var not set")
