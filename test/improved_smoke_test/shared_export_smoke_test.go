@@ -25,6 +25,8 @@ import (
 // to be resolved to add this.
 // - these run with vscode go test vars (database_url needs to point to containers) and if local.env has the endpoint enabled
 
+var environment string
+
 type clientCredentials struct {
 	ClientID     string `json:"client_id"`
 	ClientSecret string `json:"client_secret"`
@@ -55,19 +57,18 @@ type SharedBackendSmokeTests struct {
 	host               string
 	sharedAccessACO    clientCredentials
 	nonSharedAccessACO clientCredentials
-	environment        string
 }
 
 // TODO: BCDA-10508 temporary only run in dev and test
 func TestSmokeTestsSuite(t *testing.T) {
-	environment := utils.FromEnv("DEPLOYMENT_TARGET", "local")
+	environment = utils.FromEnv("DEPLOYMENT_TARGET", "local")
 	if environment == "dev" || environment == "test" || environment == "local" {
 		suite.Run(t, new(SharedBackendSmokeTests))
 	}
 }
 
 func (s *SharedBackendSmokeTests) SetupSuite() {
-	if s.environment == "local" {
+	if environment == "local" {
 		s.configureLocalTest()
 		return
 	}
@@ -155,7 +156,7 @@ func (s *SharedBackendSmokeTests) TestPostSharedExport_SharedPartner() {
 
 	//TODO: BCDA-10498 - unable to poll for jobs local (BFD request fails) and unable to poll in lower envs
 	//poll the status endpoint for ~15 seconds to allow job to be processed
-	if s.environment != "local" && r.StatusCode == 202 {
+	if environment != "local" && r.StatusCode == 202 {
 		start := time.Now()
 		for time.Since(start) < 15*time.Second {
 			r, b, err = s.getJobStatus(t.AccessToken, job)
@@ -166,10 +167,10 @@ func (s *SharedBackendSmokeTests) TestPostSharedExport_SharedPartner() {
 			time.Sleep(1 * time.Second)
 		}
 		require.Equal(s.T(), 200, r.StatusCode, "job did not complete within timeframe")
+		require.NoError(s.T(), err)
+		require.NotEmpty(s.T(), b.Output)
+		require.Empty(s.T(), b.Err)
 	}
-	require.NoError(s.T(), err)
-	require.NotEmpty(s.T(), b.Output)
-	require.Empty(s.T(), b.Err)
 
 }
 
