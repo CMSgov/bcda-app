@@ -1006,14 +1006,13 @@ func (h *Handler) SharedExport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// TODO: (BCDA-10567/BCDA-10505) confirm MBI payload strategy - hashing, etc?
 	prepJob := worker_types.PrepareSharedJobArgs{
 		ACOID:            acoID,
 		BFDPath:          constants.BFDV3Path,
 		CMSID:            ad.CMSID,
 		CreationTime:     time.Now(),
 		Job:              newJob,
-		RequestingSystem: strings.ToLower(queries[0].System),
+		RequestingSystem: strings.ToLower(queries[0].System), // TODO: BCDA-10567 - we are using the first query here, is that always the case?
 		Queries:          queries,
 		TransactionID:    ctx.Value(m.CtxTransactionKey).(string),
 	}
@@ -1029,7 +1028,7 @@ func (h *Handler) SharedExport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set("Content-Location", fmt.Sprintf("%s://%s/api/%s/jobs/%d", scheme, r.Host, queries[0].Version, newJob.ID))
+	w.Header().Set("Content-Location", fmt.Sprintf("%s://%s/api/%s/jobs/%d", scheme, r.Host, h.apiVersion, newJob.ID))
 	w.WriteHeader(http.StatusAccepted)
 }
 

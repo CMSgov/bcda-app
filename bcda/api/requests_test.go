@@ -1883,7 +1883,6 @@ func (s *RequestsTestSuite) TestSharedExport() {
 		SourceQuery:   "https://test.test.cms.gov/v3/Patient&params=test",
 		System:        "test-system",
 		Filters:       []rt.SharedExportFilter{},
-		Version:       "v3",
 		Since:         time.Date(2026, 8, 1, 8, 0, 0, 0, time.UTC),
 		TypeFilter:    typeFilter,
 	}, {

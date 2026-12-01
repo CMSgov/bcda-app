@@ -20,10 +20,9 @@ type RequestParameters struct {
 // TODO: (BCDA-10505) add body validation
 type SharedExportPayload struct {
 	Queries     []SharedExportQuery `json:"queries"`
-	SourceQuery string              `json:"source_query"`
+	SourceQuery string              `json:"source_query"` // TODO: we don't parse/use this
 	System      string              `json:"system"`
 	TrackingID  string              `json:"tracking_id"`
-	Version     string              `json:"version,omitempty"`
 }
 
 type SharedExportQuery struct {
@@ -46,5 +45,4 @@ type SharedExportQueryData struct {
 	System      string
 	TrackingID  string
 	TypeFilter  fhir.TypeFilterSubquery
-	Version     string
 }
