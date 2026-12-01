@@ -12,6 +12,7 @@ import (
 	"github.com/CMSgov/bcda-app/bcda/api/request_types"
 	"github.com/CMSgov/bcda-app/bcda/auth"
 	"github.com/CMSgov/bcda-app/bcda/database"
+	"github.com/CMSgov/bcda-app/bcda/utils"
 	"github.com/CMSgov/bcda-app/conf"
 	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
@@ -45,7 +46,7 @@ type SharedBackendSmokeTests struct {
 // TODO: BCDA-10508 temporary only run in dev and test
 func TestSmokeTestsSuite(t *testing.T) {
 	//t.Skip("tests skipped; set DEPLOYMENT_TARGET=local to run individual tests or execute locally")
-	environment := conf.GetEnv("DEPLOYMENT_TARGET")
+	environment := utils.FromEnv("DEPLOYMENT_TARGET", "local")
 	if environment == "dev" || environment == "test" || environment == "local" {
 		suite.Run(t, new(SharedBackendSmokeTests))
 	}
@@ -64,7 +65,6 @@ func (s *SharedBackendSmokeTests) SetupSuite() {
 
 	scs := conf.GetEnv("SHARED_CLIENT_SECRET")
 	require.NotEmpty(s.T(), scs, "SHARED_CLIENT_SECRET env var not set")
-	require.NotNil(s.T(), scs, "SHARED_CLIENT_SECRET env var not set")
 	s.sharedAccessACO.ClientSecret = scs
 
 	nsci := conf.GetEnv("NON_SHARED_CLIENT_ID")
