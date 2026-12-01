@@ -58,15 +58,21 @@ func (s *SharedBackendSmokeTests) SetupSuite() {
 		return
 	}
 
-	sea := conf.GetEnv("SHARED_EXPORT_ACO")
-	require.NotEmpty(s.T(), sea, "SHARED_EXPORT_ACO env var not set")
-	err := json.Unmarshal([]byte(sea), &s.sharedAccessACO)
-	require.NoError(s.T(), err, "failed to unmarshal ACO credentials")
+	sci := conf.GetEnv("SHARED_CLIENT_ID")
+	require.NotEmpty(s.T(), sci, "SHARED_CLIENT_ID env var not set")
+	s.sharedAccessACO.ClientID = sci
 
-	nsea := conf.GetEnv("NON_SHARED_EXPORT_ACO")
-	require.NotEmpty(s.T(), nsea, "NON_SHARED_EXPORT_ACO env var not set")
-	err = json.Unmarshal([]byte(nsea), &s.nonSharedAccessACO)
-	require.NoError(s.T(), err)
+	scs := conf.GetEnv("SHARED_CLIENT_SECRET")
+	require.NotEmpty(s.T(), scs, "SHARED_CLIENT_SECRET env var not set")
+	s.sharedAccessACO.ClientID = scs
+
+	nsci := conf.GetEnv("NON_SHARED_CLIENT_ID")
+	require.NotEmpty(s.T(), nsci, "NON_SHARED_CLIENT_ID env var not set")
+	s.nonSharedAccessACO.ClientID = nsci
+
+	nscs := conf.GetEnv("NON_SHARED_CLIENT_SECRET")
+	require.NotEmpty(s.T(), nscs, "NON_SHARED_CLIENT_SECRET env var not set")
+	s.nonSharedAccessACO.ClientID = nscs
 
 	s.host = conf.GetEnv("API_HOST")
 	require.NotEmpty(s.T(), s.host, "API_HOST env var not set")

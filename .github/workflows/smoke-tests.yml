@@ -228,7 +228,11 @@ jobs:
       - name: Run Shared Export Tests
         if: ${{ inputs.shared_export_tests }}
         run: |
-          API_HOST=${API_HOST} SHARED_EXPORT_ACO="${DPC_CLIENT_CREDENTIALS_PARAMS}" NON_SHARED_EXPORT_ACO="${CLIENT_CREDENTIALS_PARAMS}" DEPLOYMENT_TARGET=${{ env.RELEASE_ENV }} go test -v ./test/improved_smoke_test
+          NON_SHARED_CLIENT_ID=$(echo $CLIENT_CREDENTIALS_PARAMS | jq -r .client_id)
+          NON_SHARED_CLIENT_SECRET=$(echo $CLIENT_CREDENTIALS_PARAMS | jq -r .client_secret)
+          SHARED_CLIENT_ID=$(echo $DPC_CLIENT_CREDENTIALS_PARAMS | jq -r .client_id)
+          SHARED_CLIENT_SECRET=$(echo $DPC_CLIENT_CREDENTIALS_PARAMS | jq -r .client_secret)
+          API_HOST=${API_HOST} SHARED_CLIENT_ID=${SHARED_CLIENT_ID} SHARED_CLIENT_SECRET=${SHARED_CLIENT_SECRET} NON_SHARED_CLIENT_ID=${NON_SHARED_CLIENT_ID} NON_SHARED_CLIENT_SECRET=${NON_SHARED_CLIENT_SECRET} DEPLOYMENT_TARGET=${{ env.RELEASE_ENV }} go test -v ./test/improved_smoke_test
       - name: Success Alert
         if: ${{ success() }}
         uses: slackapi/slack-github-action@af78098f536edbc4de71162a307590698245be95 #v3.0.1
