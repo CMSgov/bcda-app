@@ -231,6 +231,11 @@ func validateAndGenerateQueries(payload rt.SharedExportPayload) ([]rt.SharedExpo
 		return []rt.SharedExportQueryData{}, "no queries"
 	}
 
+	validSystemRegex := regexp.MustCompile(`^[a-zA-Z0-9_-]+$`)
+	if payload.System == "" || !validSystemRegex.MatchString(payload.System) {
+		issues = append(issues, "missing or invalid system")
+	}
+
 	if payload.SourceQuery == "" {
 		issues = append(issues, "missing source_query")
 	}
