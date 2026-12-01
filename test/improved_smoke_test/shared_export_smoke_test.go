@@ -140,15 +140,16 @@ func (s *SharedBackendSmokeTests) TestPostSharedExport_SharedPartner() {
 	require.NoError(s.T(), err)
 	require.NotEmpty(s.T(), t)
 
-	j, err := s.postSharedExport(t.AccessToken, body)
+	j, _, err := s.postSharedExport(t.AccessToken, body)
 	require.NoError(s.T(), err)
 	require.Equal(s.T(), http.StatusAccepted, j.StatusCode)
 	require.Contains(s.T(), j.Header.Get("Content-Location"), s.host+"/api/v3/jobs")
 	job := j.Header.Get("Content-Location")
 
 	var r *http.Response
+	var b []byte
 
-	r, err = s.getJobStatus(t.AccessToken, job)
+	r, b, err = s.getJobStatus(t.AccessToken, job)
 	require.NoError(s.T(), err)
 	require.Contains(s.T(), []int{200, 202}, r.StatusCode, "job failed to complete successfully")
 
@@ -157,7 +158,7 @@ func (s *SharedBackendSmokeTests) TestPostSharedExport_SharedPartner() {
 	if s.environment != "local" && r.StatusCode == 202 {
 		start := time.Now()
 		for time.Since(start) < 15*time.Second {
-			r, err = s.getJobStatus(t.AccessToken, job)
+			r, b, err = s.getJobStatus(t.AccessToken, job)
 			require.NoError(s.T(), err)
 			if r.StatusCode == 200 {
 				break
@@ -167,7 +168,7 @@ func (s *SharedBackendSmokeTests) TestPostSharedExport_SharedPartner() {
 		require.Equal(s.T(), 200, r.StatusCode, "job did not complete within timeframe")
 	}
 	var er exportResponse
-	err = json.NewDecoder(r.Body).Decode(&er)
+	err = json.Unmarshal(b, &er)
 	require.NoError(s.T(), err)
 	require.NotEmpty(s.T(), er.Output)
 	require.Empty(s.T(), er.Err)
@@ -181,7 +182,7 @@ func (s *SharedBackendSmokeTests) TestPostSharedExport_NotSharedPartner() {
 	require.NotEmpty(s.T(), t.AccessToken)
 
 	body := strings.NewReader(`{"since": "2026-08-01T08:00:00-05:00", "version": "v3", "resource_types": ["Patient"], "partner_id": "foo", "data_types": ["adjudicated"], "mbis": ["1234"]}`)
-	j, err := s.postSharedExport(t.AccessToken, body)
+	j, _, err := s.postSharedExport(t.AccessToken, body)
 	require.NoError(s.T(), err)
 	require.Equal(s.T(), 401, j.StatusCode, "non shared export partner should not be authorized to use /$shared_export")
 
@@ -220,7 +221,7 @@ func (s *SharedBackendSmokeTests) TestPostSharedExport_InvalidBody() {
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			require.NotEmpty(s.T(), t)
-			j, err := s.postSharedExport(t.AccessToken, tt.body)
+			j, _, err := s.postSharedExport(t.AccessToken, tt.body)
 			require.NoError(s.T(), err)
 			require.Equal(s.T(), tt.respStatus, j.StatusCode)
 			if tt.respStatus == 202 {
@@ -260,7 +261,7 @@ func (s *SharedBackendSmokeTests) postToken(client string, secret string) (token
 
 // helper function: POST $SharedExport
 // TODO: (BCDA-10498) parameterize request for local and other envs
-func (s *SharedBackendSmokeTests) postSharedExport(token string, body io.Reader) (*http.Response, error) {
+func (s *SharedBackendSmokeTests) postSharedExport(token string, body io.Reader) (*http.Response, []byte, error) {
 	client := &http.Client{}
 	req, _ := http.NewRequest("POST", s.host+`/api/v3/$shared-export`, body)
 	req.Header.Add("Accept", "application/fhir+json")
@@ -270,14 +271,16 @@ func (s *SharedBackendSmokeTests) postSharedExport(token string, body io.Reader)
 
 	resp, err := client.Do(req)
 	if err != nil {
-		return &http.Response{}, err
+		return &http.Response{}, []byte{}, err
 	}
 	defer resp.Body.Close()
-	return resp, nil
+	b, err := io.ReadAll(resp.Body)
+	require.NoError(s.T(), err)
+	return resp, b, nil
 
 }
 
-func (s *SharedBackendSmokeTests) getJobStatus(token string, job string) (*http.Response, error) {
+func (s *SharedBackendSmokeTests) getJobStatus(token string, job string) (*http.Response, []byte, error) {
 	client := &http.Client{}
 	req, _ := http.NewRequest("GET", job, nil)
 	req.Header.Add("Accept", "application/fhir+json")
@@ -287,10 +290,13 @@ func (s *SharedBackendSmokeTests) getJobStatus(token string, job string) (*http.
 
 	resp, err := client.Do(req)
 	if err != nil {
-		return &http.Response{}, err
+		return &http.Response{}, []byte{}, err
 	}
 	defer resp.Body.Close()
-	return resp, nil
+
+	b, err := io.ReadAll(resp.Body)
+	require.NoError(s.T(), err)
+	return resp, b, nil
 
 }
 
