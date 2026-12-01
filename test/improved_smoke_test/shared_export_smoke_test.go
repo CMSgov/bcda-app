@@ -140,14 +140,14 @@ func (s *SharedBackendSmokeTests) TestPostSharedExport_SharedPartner() {
 	require.NoError(s.T(), err)
 	require.NotEmpty(s.T(), t)
 
-	j, _, err := s.postSharedExport(t.AccessToken, body)
+	j, err := s.postSharedExport(t.AccessToken, body)
 	require.NoError(s.T(), err)
 	require.Equal(s.T(), http.StatusAccepted, j.StatusCode)
 	require.Contains(s.T(), j.Header.Get("Content-Location"), s.host+"/api/v3/jobs")
 	job := j.Header.Get("Content-Location")
 
 	var r *http.Response
-	var b []byte
+	var b exportResponse
 
 	r, b, err = s.getJobStatus(t.AccessToken, job)
 	require.NoError(s.T(), err)
@@ -167,11 +167,9 @@ func (s *SharedBackendSmokeTests) TestPostSharedExport_SharedPartner() {
 		}
 		require.Equal(s.T(), 200, r.StatusCode, "job did not complete within timeframe")
 	}
-	var er exportResponse
-	err = json.Unmarshal(b, &er)
 	require.NoError(s.T(), err)
-	require.NotEmpty(s.T(), er.Output)
-	require.Empty(s.T(), er.Err)
+	require.NotEmpty(s.T(), b.Output)
+	require.Empty(s.T(), b.Err)
 
 }
 
@@ -182,7 +180,7 @@ func (s *SharedBackendSmokeTests) TestPostSharedExport_NotSharedPartner() {
 	require.NotEmpty(s.T(), t.AccessToken)
 
 	body := strings.NewReader(`{"since": "2026-08-01T08:00:00-05:00", "version": "v3", "resource_types": ["Patient"], "partner_id": "foo", "data_types": ["adjudicated"], "mbis": ["1234"]}`)
-	j, _, err := s.postSharedExport(t.AccessToken, body)
+	j, err := s.postSharedExport(t.AccessToken, body)
 	require.NoError(s.T(), err)
 	require.Equal(s.T(), 401, j.StatusCode, "non shared export partner should not be authorized to use /$shared_export")
 
@@ -221,7 +219,7 @@ func (s *SharedBackendSmokeTests) TestPostSharedExport_InvalidBody() {
 	for _, tt := range tests {
 		s.Run(tt.name, func() {
 			require.NotEmpty(s.T(), t)
-			j, _, err := s.postSharedExport(t.AccessToken, tt.body)
+			j, err := s.postSharedExport(t.AccessToken, tt.body)
 			require.NoError(s.T(), err)
 			require.Equal(s.T(), tt.respStatus, j.StatusCode)
 			if tt.respStatus == 202 {
@@ -261,7 +259,7 @@ func (s *SharedBackendSmokeTests) postToken(client string, secret string) (token
 
 // helper function: POST $SharedExport
 // TODO: (BCDA-10498) parameterize request for local and other envs
-func (s *SharedBackendSmokeTests) postSharedExport(token string, body io.Reader) (*http.Response, []byte, error) {
+func (s *SharedBackendSmokeTests) postSharedExport(token string, body io.Reader) (*http.Response, error) {
 	client := &http.Client{}
 	req, _ := http.NewRequest("POST", s.host+`/api/v3/$shared-export`, body)
 	req.Header.Add("Accept", "application/fhir+json")
@@ -271,16 +269,15 @@ func (s *SharedBackendSmokeTests) postSharedExport(token string, body io.Reader)
 
 	resp, err := client.Do(req)
 	if err != nil {
-		return &http.Response{}, []byte{}, err
+		return &http.Response{}, err
 	}
 	defer resp.Body.Close()
-	b, err := io.ReadAll(resp.Body)
-	require.NoError(s.T(), err)
-	return resp, b, nil
+	return resp, nil
 
 }
 
-func (s *SharedBackendSmokeTests) getJobStatus(token string, job string) (*http.Response, []byte, error) {
+func (s *SharedBackendSmokeTests) getJobStatus(token string, job string) (*http.Response, exportResponse, error) {
+	var er exportResponse
 	client := &http.Client{}
 	req, _ := http.NewRequest("GET", job, nil)
 	req.Header.Add("Accept", "application/fhir+json")
@@ -290,13 +287,18 @@ func (s *SharedBackendSmokeTests) getJobStatus(token string, job string) (*http.
 
 	resp, err := client.Do(req)
 	if err != nil {
-		return &http.Response{}, []byte{}, err
+		return &http.Response{}, er, err
 	}
 	defer resp.Body.Close()
 
-	b, err := io.ReadAll(resp.Body)
-	require.NoError(s.T(), err)
-	return resp, b, nil
+	if resp.StatusCode == 200 {
+		err = json.NewDecoder(resp.Body).Decode(&er)
+		require.NoError(s.T(), err)
+		require.NotEmpty(s.T(), er.Output)
+		require.Empty(s.T(), er.Err)
+	}
+
+	return resp, er, nil
 
 }
 
