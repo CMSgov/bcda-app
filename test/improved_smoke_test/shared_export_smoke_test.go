@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/CMSgov/bcda-app/bcda/api/request_types"
 	"github.com/CMSgov/bcda-app/bcda/auth"
@@ -33,6 +34,20 @@ type token struct {
 	AccessToken string `json:"access_token"`
 	ExpiresIn   string `json:"expires_in"`
 	Token_type  string `json:"token_type"`
+}
+
+type exportResponse struct {
+	TransactionTime     string         `json:"transactionTime"`
+	Request             string         `json:"request"`
+	RequiresAccessToken bool           `json:"requiresAccessToken"`
+	Output              []exportOutput `json:"output"`
+	Err                 string         `json:"error"`
+	JobID               int            `json:"jobID"`
+}
+
+type exportOutput struct {
+	ResourceType string `json:"type"`
+	URL          string `json:"url"`
 }
 
 type SharedBackendSmokeTests struct {
@@ -131,9 +146,30 @@ func (s *SharedBackendSmokeTests) TestPostSharedExport_SharedPartner() {
 	require.Contains(s.T(), j.Header.Get("Content-Location"), s.host+"/api/v3/jobs")
 	job := j.Header.Get("Content-Location")
 
-	st, err := s.getJobStatus(t.AccessToken, job)
+	var r *http.Response
+
+	r, err = s.getJobStatus(t.AccessToken, job)
 	require.NoError(s.T(), err)
-	require.Contains(s.T(), []int{200, 202}, st.StatusCode, "job failed to complete successfully")
+	require.Contains(s.T(), []int{200, 202}, r.StatusCode, "job failed to complete successfully")
+
+	// poll the status endpoint for ~15 seconds to allow job to be processed
+	if s.environment != "local" && r.StatusCode == 202 {
+		start := time.Now()
+		for time.Since(start) < 15*time.Second {
+			r, err := s.getJobStatus(t.AccessToken, job)
+			require.NoError(s.T(), err)
+			if r.StatusCode == 200 {
+				break
+			}
+			time.Sleep(1 * time.Second)
+		}
+		require.Equal(s.T(), r.StatusCode, 200)
+	}
+	var er exportResponse
+	err = json.NewDecoder(r.Body).Decode(&er)
+	require.NoError(s.T(), err)
+	require.NotEmpty(s.T(), er.Output)
+	require.Empty(s.T(), er.Err)
 
 }
 
