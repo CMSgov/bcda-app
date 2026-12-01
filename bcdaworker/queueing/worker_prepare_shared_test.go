@@ -42,7 +42,6 @@ var adjQuery = request_types.SharedExportQueryData{
 	SourceQuery:   "https://test.test.cms.gov/v3/Patient&params=test",
 	System:        "test-system",
 	Filters:       []request_types.SharedExportFilter{},
-	Version:       "v3",
 	Since:         time.Date(2026, 8, 1, 8, 0, 0, 0, time.FixedZone("EST", -5*60*60)),
 	TypeFilter: fhir.TypeFilterSubquery{
 		ResourceType: "Patient",
@@ -64,7 +63,6 @@ var partAdjQuery = request_types.SharedExportQueryData{
 	SourceQuery:   "https://test.test.cms.gov/v3/Patient&params=test",
 	System:        "test-system",
 	Filters:       []request_types.SharedExportFilter{},
-	Version:       "v3",
 	Since:         time.Date(2023, 8, 1, 8, 0, 0, 0, time.FixedZone("EST", -5*60*60)),
 	TypeFilter: fhir.TypeFilterSubquery{
 		ResourceType: "Claim",
