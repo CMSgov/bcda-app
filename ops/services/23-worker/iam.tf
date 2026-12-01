@@ -23,6 +23,17 @@ data "aws_iam_policy_document" "worker_task" {
       "arn:aws:s3:::bcda-aco-credentials/*"
     ]
   }
+
+  statement {
+    sid = "AllowSharedExportS3Files"
+    actions = [
+      "s3files:ClientMount",
+      "s3files:ClientWrite"
+    ]
+    resources = [
+      "arn:aws:s3files:${var.region}:${module.platform.account_id}:file-system/*"
+    ]
+  }
 }
 
 resource "aws_iam_policy" "worker_task" {
