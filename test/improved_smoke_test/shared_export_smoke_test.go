@@ -41,7 +41,7 @@ type exportResponse struct {
 	Request             string         `json:"request"`
 	RequiresAccessToken bool           `json:"requiresAccessToken"`
 	Output              []exportOutput `json:"output"`
-	Err                 string         `json:"error"`
+	Err                 []string       `json:"error"`
 	JobID               int            `json:"jobID"`
 }
 
