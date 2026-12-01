@@ -132,9 +132,7 @@ func (s *SharedBackendSmokeTests) TestPostSharedExport_SharedPartner() {
 	}
 
 	jsonData, err := json.Marshal(e)
-	if err != nil {
-		s.T().Fatal(err)
-	}
+	require.NoError(s.T(), err)
 	body := bytes.NewReader(jsonData)
 
 	t, err := s.postToken(s.sharedAccessACO.ClientID, s.sharedAccessACO.ClientSecret)
@@ -203,9 +201,7 @@ func (s *SharedBackendSmokeTests) TestPostSharedExport_InvalidBody() {
 	}
 
 	jsonData, err := json.Marshal(e)
-	if err != nil {
-		s.T().Fatal(err)
-	}
+	require.NoError(s.T(), err)
 	reader := bytes.NewReader(jsonData)
 	tests := []struct {
 		name       string
