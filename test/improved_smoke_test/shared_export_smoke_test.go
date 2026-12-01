@@ -45,7 +45,6 @@ type SharedBackendSmokeTests struct {
 
 // TODO: BCDA-10508 temporary only run in dev and test
 func TestSmokeTestsSuite(t *testing.T) {
-	//t.Skip("tests skipped; set DEPLOYMENT_TARGET=local to run individual tests or execute locally")
 	environment := utils.FromEnv("DEPLOYMENT_TARGET", "local")
 	if environment == "dev" || environment == "test" || environment == "local" {
 		suite.Run(t, new(SharedBackendSmokeTests))
@@ -53,7 +52,6 @@ func TestSmokeTestsSuite(t *testing.T) {
 }
 
 func (s *SharedBackendSmokeTests) SetupSuite() {
-	// TODO: BCDA-10508 configure to run locally
 	if s.environment == "local" {
 		s.configureLocalTest()
 		return

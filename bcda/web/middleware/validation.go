@@ -272,7 +272,7 @@ func validateAndGenerateQueries(payload rt.SharedExportPayload) ([]rt.SharedExpo
 		derivedData.SourceQuery = payload.SourceQuery
 		derivedData.System = payload.System
 		derivedData.TrackingID = payload.TrackingID
-
+		derivedData.Version = payload.Version
 		if derivedData.Version == "" {
 			derivedData.Version = "v3"
 		}
