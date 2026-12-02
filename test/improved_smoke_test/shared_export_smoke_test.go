@@ -88,7 +88,7 @@ func (s *SharedBackendSmokeTests) TestPostToken() {
 
 }
 
-// TODO: (BCDA-10498) get synth MBIs from v3 test aco in each environment
+// TODO: (BCDA-10693) get synth MBIs from v3 test aco in each environment
 func (s *SharedBackendSmokeTests) TestPostSharedExport_SharedPartner() {
 	e := request_types.SharedExportPayload{
 		SourceQuery: "https://dpc.cms.gov/api/v3/Group/XYZ-ABC/$export",
@@ -156,7 +156,7 @@ func (s *SharedBackendSmokeTests) TestPostSharedExport_NotSharedPartner() {
 	require.NoError(s.T(), err)
 	require.NotEmpty(s.T(), t.AccessToken)
 
-	body := strings.NewReader(`{"since": "2026-08-01T08:00:00-05:00", "version": "v3", "resource_types": ["Patient"], "partner_id": "foo", "data_types": ["adjudicated"], "mbis": ["1234"]}`)
+	body := strings.NewReader(`{}`)
 	j, err := s.postSharedExport(t.AccessToken, body)
 	require.NoError(s.T(), err)
 	require.Equal(s.T(), 401, j.StatusCode, "non shared export partner should not be authorized to use /$shared_export")
