@@ -1,3 +1,5 @@
+//go:build smoke
+
 package smoke
 
 import (
@@ -12,8 +14,6 @@ import (
 
 	"github.com/CMSgov/bcda-app/bcda/api"
 	"github.com/CMSgov/bcda-app/bcda/api/request_types"
-	"github.com/CMSgov/bcda-app/bcda/auth"
-	"github.com/CMSgov/bcda-app/bcda/database"
 	"github.com/CMSgov/bcda-app/bcda/utils"
 	"github.com/CMSgov/bcda-app/conf"
 	"github.com/stretchr/testify/require"
@@ -48,17 +48,13 @@ type SharedBackendSmokeTests struct {
 
 // TODO: BCDA-10508 temporary only run in dev and test
 func TestSmokeTestsSuite(t *testing.T) {
-	environment = utils.FromEnv("DEPLOYMENT_TARGET", "local")
-	if environment == "dev" || environment == "test" || environment == "local" {
+	environment = utils.FromEnv("DEPLOYMENT_TARGET", "dev")
+	if environment == "dev" || environment == "test" {
 		suite.Run(t, new(SharedBackendSmokeTests))
 	}
 }
 
 func (s *SharedBackendSmokeTests) SetupSuite() {
-	if environment == "local" {
-		s.configureLocalTest()
-		return
-	}
 
 	s.sharedAccessACO.ClientID = conf.GetEnv("SHARED_CLIENT_ID")
 	require.NotEmpty(s.T(), s.sharedAccessACO.ClientID, "SHARED_CLIENT_ID env var not set")
@@ -190,7 +186,7 @@ func (s *SharedBackendSmokeTests) TestPostSharedExport_InvalidBody() {
 		body       io.Reader
 		respStatus int
 	}{
-		{"Start shared export - valid body", reader, http.StatusBadRequest},
+		{"Start shared export - invalid body", reader, http.StatusBadRequest},
 		// TODO: add not happy path testing
 	}
 	t, err := s.postToken(s.sharedAccessACO.ClientID, s.sharedAccessACO.ClientSecret)
@@ -254,7 +250,7 @@ func (s *SharedBackendSmokeTests) postSharedExport(token string, body io.Reader)
 
 }
 
-// helper function: POST $JobStatus
+// helper function: GET $JobStatus
 func (s *SharedBackendSmokeTests) getJobStatus(token string, job string) (*http.Response, api.BulkResponseBody, error) {
 	var br api.BulkResponseBody
 	client := &http.Client{}
@@ -277,20 +273,4 @@ func (s *SharedBackendSmokeTests) getJobStatus(token string, job string) (*http.
 
 	return resp, br, nil
 
-}
-
-func (s *SharedBackendSmokeTests) configureLocalTest() {
-	db := database.Connect()
-	p := auth.NewProvider(db)
-	dpc, err := p.ResetSecret("1db778aa-45eb-428e-99e4-d32c519f9d69")
-	require.NoError(s.T(), err)
-	nonShared, err := p.ResetSecret("0c527d2e-2e8a-4808-b11d-0fa06baf8254")
-	require.NoError(s.T(), err)
-
-	s.sharedAccessACO.ClientID = dpc.ClientID
-	s.sharedAccessACO.ClientSecret = dpc.ClientSecret
-	s.nonSharedAccessACO.ClientID = nonShared.ClientID
-	s.nonSharedAccessACO.ClientSecret = nonShared.ClientSecret
-
-	s.host = "http://localhost:3000"
 }
