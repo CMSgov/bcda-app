@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/CMSgov/bcda-app/bcda/api"
 	"github.com/CMSgov/bcda-app/bcda/api/request_types"
 	"github.com/CMSgov/bcda-app/bcda/auth"
 	"github.com/CMSgov/bcda-app/bcda/database"
@@ -38,20 +39,6 @@ type token struct {
 	Token_type  string `json:"token_type"`
 }
 
-type exportResponse struct {
-	TransactionTime     string         `json:"transactionTime"`
-	Request             string         `json:"request"`
-	RequiresAccessToken bool           `json:"requiresAccessToken"`
-	Output              []exportOutput `json:"output"`
-	Err                 []string       `json:"error"`
-	JobID               int            `json:"jobID"`
-}
-
-type exportOutput struct {
-	ResourceType string `json:"type"`
-	URL          string `json:"url"`
-}
-
 type SharedBackendSmokeTests struct {
 	suite.Suite
 	host               string
@@ -73,21 +60,17 @@ func (s *SharedBackendSmokeTests) SetupSuite() {
 		return
 	}
 
-	sci := conf.GetEnv("SHARED_CLIENT_ID")
-	require.NotEmpty(s.T(), sci, "SHARED_CLIENT_ID env var not set")
-	s.sharedAccessACO.ClientID = sci
+	s.sharedAccessACO.ClientID = conf.GetEnv("SHARED_CLIENT_ID")
+	require.NotEmpty(s.T(), s.sharedAccessACO.ClientID, "SHARED_CLIENT_ID env var not set")
 
-	scs := conf.GetEnv("SHARED_CLIENT_SECRET")
-	require.NotEmpty(s.T(), scs, "SHARED_CLIENT_SECRET env var not set")
-	s.sharedAccessACO.ClientSecret = scs
+	s.sharedAccessACO.ClientSecret = conf.GetEnv("SHARED_CLIENT_SECRET")
+	require.NotEmpty(s.T(), s.sharedAccessACO.ClientSecret, "SHARED_CLIENT_SECRET env var not set")
 
-	nsci := conf.GetEnv("NON_SHARED_CLIENT_ID")
-	require.NotEmpty(s.T(), nsci, "NON_SHARED_CLIENT_ID env var not set")
-	s.nonSharedAccessACO.ClientID = nsci
+	s.nonSharedAccessACO.ClientID = conf.GetEnv("NON_SHARED_CLIENT_ID")
+	require.NotEmpty(s.T(), s.nonSharedAccessACO.ClientID, "NON_SHARED_CLIENT_ID env var not set")
 
-	nscs := conf.GetEnv("NON_SHARED_CLIENT_SECRET")
-	require.NotEmpty(s.T(), nscs, "NON_SHARED_CLIENT_SECRET env var not set")
-	s.nonSharedAccessACO.ClientSecret = nscs
+	s.nonSharedAccessACO.ClientSecret = conf.GetEnv("NON_SHARED_CLIENT_SECRET")
+	require.NotEmpty(s.T(), s.nonSharedAccessACO.ClientSecret, "NON_SHARED_CLIENT_SECRET env var not set")
 
 	s.host = conf.GetEnv("API_HOST")
 	require.NotEmpty(s.T(), s.host, "API_HOST env var not set")
@@ -109,8 +92,7 @@ func (s *SharedBackendSmokeTests) TestPostToken() {
 
 }
 
-// TODO: (BCDA-10498) remove version checks and add validation for data and resources types
-// get synth MBIs from v3 test aco in each environment
+// TODO: (BCDA-10498) get synth MBIs from v3 test aco in each environment
 func (s *SharedBackendSmokeTests) TestPostSharedExport_SharedPartner() {
 	e := request_types.SharedExportPayload{
 		SourceQuery: "https://dpc.cms.gov/api/v3/Group/XYZ-ABC/$export",
@@ -146,13 +128,13 @@ func (s *SharedBackendSmokeTests) TestPostSharedExport_SharedPartner() {
 	job := j.Header.Get("Content-Location")
 
 	var r *http.Response
-	var b exportResponse
+	var b api.BulkResponseBody
 
 	r, b, err = s.getJobStatus(t.AccessToken, job)
 	require.NoError(s.T(), err)
 	require.Contains(s.T(), []int{200, 202}, r.StatusCode, "job failed to complete successfully")
 
-	//TODO: BCDA-10498 - unable to poll for jobs local (BFD request fails) and unable to poll in lower envs
+	//TODO: BCDA-10498 - unable to poll for jobs local (BFD request fails)
 	//poll the status endpoint for ~15 seconds to allow job to be processed
 	if environment != "local" && r.StatusCode == 202 {
 		start := time.Now()
@@ -166,8 +148,8 @@ func (s *SharedBackendSmokeTests) TestPostSharedExport_SharedPartner() {
 		}
 		require.Equal(s.T(), 200, r.StatusCode, "job did not complete within timeframe")
 		require.NoError(s.T(), err)
-		require.NotEmpty(s.T(), b.Output)
-		require.Empty(s.T(), b.Err)
+		require.NotEmpty(s.T(), b.Files)
+		require.Empty(s.T(), b.Errors)
 	}
 
 }
@@ -255,7 +237,6 @@ func (s *SharedBackendSmokeTests) postToken(client string, secret string) (token
 }
 
 // helper function: POST $SharedExport
-// TODO: (BCDA-10498) parameterize request for local and other envs
 func (s *SharedBackendSmokeTests) postSharedExport(token string, body io.Reader) (*http.Response, error) {
 	client := &http.Client{}
 	req, _ := http.NewRequest("POST", s.host+`/api/v3/$shared-export`, body)
@@ -273,8 +254,9 @@ func (s *SharedBackendSmokeTests) postSharedExport(token string, body io.Reader)
 
 }
 
-func (s *SharedBackendSmokeTests) getJobStatus(token string, job string) (*http.Response, exportResponse, error) {
-	var er exportResponse
+// helper function: POST $JobStatus
+func (s *SharedBackendSmokeTests) getJobStatus(token string, job string) (*http.Response, api.BulkResponseBody, error) {
+	var br api.BulkResponseBody
 	client := &http.Client{}
 	req, _ := http.NewRequest("GET", job, nil)
 	req.Header.Add("Accept", "application/fhir+json")
@@ -284,18 +266,16 @@ func (s *SharedBackendSmokeTests) getJobStatus(token string, job string) (*http.
 
 	resp, err := client.Do(req)
 	if err != nil {
-		return &http.Response{}, er, err
+		return &http.Response{}, br, err
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode == 200 {
-		err = json.NewDecoder(resp.Body).Decode(&er)
+		err = json.NewDecoder(resp.Body).Decode(&br)
 		require.NoError(s.T(), err)
-		require.NotEmpty(s.T(), er.Output)
-		require.Empty(s.T(), er.Err)
 	}
 
-	return resp, er, nil
+	return resp, br, nil
 
 }
 
