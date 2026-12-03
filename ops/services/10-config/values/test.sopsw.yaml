@@ -64,7 +64,7 @@
 /bcda/${env}/sensitive/test_client_credentials: ENC[AES256_GCM,data:kxQO9KG18kgton3h2whGvmBMFZZbePwvvKTqvl0Nvig1ttbYFamWpfeAYEEWYSUqu31+7d+/vVrRuTCBnU/RnQNVVItnIfbq8cfQI1cH5fd6VNSzXo31GLnM74t8iiL9Y8bcrzJYFBxeY/I+LLhFdzULSPcVOPh8eE+8anZwJjoQ0MormsW/Wo7KyDstV3P62lfa1nrr6A==,iv:Hk8n7OPPdaBmI7Q4N1Rr6TGwLmk5fbRof6TcR/tlfEI=,tag:19RnigFo77CXUgjPS1kiVQ==,type:str]
 /bcda/${env}/sensitive/test_v3_client_credentials: ENC[AES256_GCM,data:lLkQNxDQJRVxonrNkKzOEtzK23LynJFx/2VH9x3MrZPDn2/V9UAA0mEttK8G6v0CvWoRtsxc0P38KRJWrW04FA2Z57Xhk+WG2VVCFNaXfh7nxZut3XY5bjyoZr983yaFiYkh+FDm7gZ8ZwPBV/UkN8Z1MB83TDqwiz5bPTo6x8U7a3RRQ5yYDW7jMEf8580UDFNYPwRLwA==,iv:V4+SVyFYsZbG+EigJQe5SOKGVY2749XwQ1FpifIoLp4=,tag:5nz6gPOd/lt4kX0VVjmrMA==,type:str]
 /bcda/${env}/sensitive/outdated_attr_client_credentials: ENC[AES256_GCM,data:VimteuQkamDvbBjxEPsdIFRsphMDq2XXVlM2EmPno/O+Vh5sN9233ltUVQ14K+13dI38aSpFbiUT1nBLyKUSdzwkC7Xt15fuVm3Xc3W2MEgARQ12/V7aW99KOdD7mHbYJwnRtId25zm7A/aUk1Axx7SoZ+vx1GlEx6Vu1qZ0mpWSaUqdg9VAUiuPAfv70jxDJwZEJxyJKg==,iv:uFpqyTNIDT9ZKFHxd4BFD54Q1GCV+Ip/ZcJaNIjmd7o=,tag:hBoSIzL3moLXHECUtrYg2Q==,type:str]
-/bcda/${env}/sensitive/dpc_smoke_test_client_credentials: ENC[AES256_GCM,data:jjE=,iv:NI2pAucoRZpEggoiPuH1ecgn2X6LX6Ikzq9EPJzVzLQ=,tag:hzE72VnwNdksC8CL//ZQtQ==,type:str]
+/bcda/${env}/sensitive/dpc_smoke_test_client_credentials: ENC[AES256_GCM,data:SwZnclNwxR8gIWWYKExZ6aHGeZaXSMOaR2KKtVVJra4me30wsawfalCVzxbVFvAEPNSpf8FZSDosdf716zbaoJ96NSrcCLVx00wF5qe4UPrIq/7CRdEUvnPRbFCOPrTWwIAWirumlwAYKpYMUzNfXVycQVHUg9Y8WGusKjzj+9mkz2b2u4z9tTYIWfaS/0a7Qz1JZFJOfQ==,iv:K9BUSUTNUCvzBOhNjjC6r/Dons0bEREUX/nRCUoCMzM=,tag:NSmdxo6Ob2D2zLC+C6bZcA==,type:str]
 #ENC[AES256_GCM,data:uaiNVrOMrxNUntv7Mk3kOCXVeJO4It2r,iv:EqBOlU59kRzN5Xnz+PGFM4neCbOrwQPVOhMuIzG0Ywg=,tag:NfW46EQF7xpwCRu3Zj0/cA==,type:comment]
 /bcda/${env}/sensitive/new-relic/app-id: ENC[AES256_GCM,data:CXL9xDqaCVC7,iv:Njrdj9uy30a53h64+8HUJnQvjF5h23IbiXQPVM9oi3E=,tag:eZl9/BwlWm45aXOQk6vRNQ==,type:str]
 #ENC[AES256_GCM,data:r8xxzXSoSDxVbZ0J1wuBU6KYoX+1Ohw=,iv:Sz8bqBynWBZXXeto3H6x02VX08DNes1r76YoNKJwcKc=,tag:wRxDoZGRnsBOgFu3IIZulg==,type:comment]
@@ -167,13 +167,13 @@
 sops:
   kms:
     - arn: arn:aws:kms:us-east-1:${ACCOUNT_ID}:alias/bcda-test
-      aws_profile: ""
       created_at: "2026-01-13T21:10:24Z"
       enc: AQICAHjmpdIoLQvhLo0ak4uYFiScF9EZlYU3g9HHyCuiUTXbOwHXINgVgmHhr7OhG9+O0sjkAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMpw1ynoxpoVIFdOgvAgEQgDs8q8r++W1V38V91v7eKL1T1+dvQxf6DSsB8t/g02gg9QMFCVjO0R9a/oN9Oze3PX3U/nl4ARd4C6ESgg==
-    - arn: arn:aws:kms:us-west-2:${ACCOUNT_ID}:alias/bcda-test
       aws_profile: ""
+    - arn: arn:aws:kms:us-west-2:${ACCOUNT_ID}:alias/bcda-test
       created_at: "2026-01-13T21:10:24Z"
       enc: AQICAHjitWa+2OWjli/U8aWEuMqUM8gyoTLLxkGOP0onI9kxGQFl25JcNsjNvW8pCpgEj5FEAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMjSZXsLth8lX39Y+LAgEQgDuSJbmoKhQgxwsuYis0Y+Zkf3kJfMcux0A8fxfg8fNI/HaxDwIz5fuxGYKoM4kJncBXqFZgZ0ltvSKdNw==
-  mac_only_encrypted: true
+      aws_profile: ""
   unencrypted_regex: /nonsensitive/
+  mac_only_encrypted: true
   version: 3.13.3

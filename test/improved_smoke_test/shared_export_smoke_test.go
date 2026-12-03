@@ -1,12 +1,20 @@
+//go:build smoke
+
 package smoke
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/CMSgov/bcda-app/bcda/api"
+	"github.com/CMSgov/bcda-app/bcda/api/request_types"
+	"github.com/CMSgov/bcda-app/bcda/utils"
 	"github.com/CMSgov/bcda-app/conf"
 	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
@@ -17,6 +25,8 @@ import (
 // - local configs (env vars, docker env vars, vs test settings, multiple local dbs) need
 // to be resolved to add this.
 // - these run with vscode go test vars (database_url needs to point to containers) and if local.env has the endpoint enabled
+
+var environment string
 
 type clientCredentials struct {
 	ClientID     string `json:"client_id"`
@@ -38,29 +48,25 @@ type SharedBackendSmokeTests struct {
 
 // TODO: BCDA-10508 temporary only run in dev and test
 func TestSmokeTestsSuite(t *testing.T) {
-	t.Skip()
-	environment := conf.GetEnv("DEPLOYMENT_TARGET")
+	environment = utils.FromEnv("DEPLOYMENT_TARGET", "dev")
 	if environment == "dev" || environment == "test" {
 		suite.Run(t, new(SharedBackendSmokeTests))
 	}
 }
 
 func (s *SharedBackendSmokeTests) SetupSuite() {
-	// TODO: BCDA-10508 configure to run locally
-	// if conf.GetEnv("ENV") == "local" {
-	// 	s.configureLocalTest()
-	// 	return
-	// }
 
-	sea := conf.GetEnv("SHARED_EXPORT_ACO")
-	require.NotEmpty(s.T(), sea, "SHARED_EXPORT_ACO env var not set")
-	err := json.Unmarshal([]byte(sea), &s.sharedAccessACO)
-	require.NoError(s.T(), err, "failed to unmarshal ACO credentials")
+	s.sharedAccessACO.ClientID = conf.GetEnv("SHARED_CLIENT_ID")
+	require.NotEmpty(s.T(), s.sharedAccessACO.ClientID, "SHARED_CLIENT_ID env var not set")
 
-	nsea := conf.GetEnv("NON_SHARED_EXPORT_ACO")
-	require.NotEmpty(s.T(), nsea, "NON_SHARED_EXPORT_ACO env var not set")
-	err = json.Unmarshal([]byte(nsea), &s.nonSharedAccessACO)
-	require.NoError(s.T(), err)
+	s.sharedAccessACO.ClientSecret = conf.GetEnv("SHARED_CLIENT_SECRET")
+	require.NotEmpty(s.T(), s.sharedAccessACO.ClientSecret, "SHARED_CLIENT_SECRET env var not set")
+
+	s.nonSharedAccessACO.ClientID = conf.GetEnv("NON_SHARED_CLIENT_ID")
+	require.NotEmpty(s.T(), s.nonSharedAccessACO.ClientID, "NON_SHARED_CLIENT_ID env var not set")
+
+	s.nonSharedAccessACO.ClientSecret = conf.GetEnv("NON_SHARED_CLIENT_SECRET")
+	require.NotEmpty(s.T(), s.nonSharedAccessACO.ClientSecret, "NON_SHARED_CLIENT_SECRET env var not set")
 
 	s.host = conf.GetEnv("API_HOST")
 	require.NotEmpty(s.T(), s.host, "API_HOST env var not set")
@@ -82,34 +88,64 @@ func (s *SharedBackendSmokeTests) TestPostToken() {
 
 }
 
-// TODO: (BCDA-10498) remove version checks and add validation for data and resources types
-// get synth MBIs from v3 test aco in each environment
+// TODO: (BCDA-10693) get synth MBIs from v3 test aco in each environment
 func (s *SharedBackendSmokeTests) TestPostSharedExport_SharedPartner() {
-
-	tests := []struct {
-		name       string
-		body       *strings.Reader
-		respStatus int
-	}{
-		{"Start shared export - valid body", strings.NewReader(`{"since": "2026-08-01T08:00:00-05:00", "version": "v3", "resource_types": ["Patient"], "partner_id": "test-shared-export", "data_types": ["adjudicated"], "mbis": ["1234"]}`), http.StatusAccepted},
-		{"Start shared export - empty resource type", strings.NewReader(`{"since": "2026-08-01T08:00:00-05:00", "version": "v3", "resource_types": [], "partner_id": "shared-export-partner", "data_types": ["adjudicated"], "mbis": ["1234"]}`), http.StatusBadRequest},
-		{"Start shared export - empty data type", strings.NewReader(`{"since": "2026-08-01T08:00:00-05:00", "version": "v3", "resource_types": ["Patient"], "partner_id": "shared-export-partner", "data_types": [], "mbis": ["1234"]}`), http.StatusBadRequest},
-		{"Start shared export - empty mbi list", strings.NewReader(`{"since": "2026-08-01T08:00:00-05:00", "version": "v3", "resource_types": ["Patient"], "partner_id": "shared-export-partner", "data_types": ["adjudicated"], "mbis": []}`), http.StatusBadRequest},
+	e := request_types.SharedExportPayload{
+		SourceQuery: "https://dpc.cms.gov/api/v3/Group/XYZ-ABC/$export",
+		System:      "DPC-1",
+		TrackingID:  "test-tracking-id",
+		Queries: []request_types.SharedExportQuery{
+			{
+				Headers:       map[string]string{},
+				MBIs:          []string{"1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"},
+				ResourceTypes: []string{"Patient", "ExplanationOfBenefit", "Coverage"},
+				Filters: []request_types.SharedExportFilter{
+					{
+						Name:  `_since`,
+						Value: []byte(`"2026-06-01T08:00:00-05:00"`),
+					},
+				},
+			},
+		},
 	}
+
+	jsonData, err := json.Marshal(e)
+	require.NoError(s.T(), err)
+	body := bytes.NewReader(jsonData)
+
 	t, err := s.postToken(s.sharedAccessACO.ClientID, s.sharedAccessACO.ClientSecret)
 	require.NoError(s.T(), err)
-	for _, tt := range tests {
-		s.Run(tt.name, func() {
-			require.NotEmpty(s.T(), t)
-			j, err := s.postSharedExport(t.AccessToken, tt.body)
-			require.NoError(s.T(), err)
-			require.Equal(s.T(), tt.respStatus, j.StatusCode)
-			if tt.respStatus == 202 {
-				require.Contains(s.T(), j.Header.Get("Content-Location"), "api/v3/jobs")
+	require.NotEmpty(s.T(), t)
 
+	j, err := s.postSharedExport(t.AccessToken, body)
+	require.NoError(s.T(), err)
+	require.Equal(s.T(), http.StatusAccepted, j.StatusCode)
+	require.Contains(s.T(), j.Header.Get("Content-Location"), s.host+"/api/v3/jobs")
+	job := j.Header.Get("Content-Location")
+
+	var r *http.Response
+	var b api.BulkResponseBody
+
+	r, b, err = s.getJobStatus(t.AccessToken, job)
+	require.NoError(s.T(), err)
+	require.Contains(s.T(), []int{200, 202}, r.StatusCode, "job failed to complete successfully")
+
+	//TODO: BCDA-10498 - unable to poll for jobs local (BFD request fails)
+	//poll the status endpoint for ~15 seconds to allow job to be processed
+	if environment != "local" && r.StatusCode == 202 {
+		start := time.Now()
+		for time.Since(start) < 15*time.Second {
+			r, b, err = s.getJobStatus(t.AccessToken, job)
+			require.NoError(s.T(), err)
+			if r.StatusCode == 200 {
+				break
 			}
-		})
+			time.Sleep(1 * time.Second)
+		}
+		require.Equal(s.T(), 200, r.StatusCode, "job did not complete within timeframe")
 	}
+	require.NotEmpty(s.T(), b.Files)
+	require.Empty(s.T(), b.Errors)
 
 }
 
@@ -119,10 +155,37 @@ func (s *SharedBackendSmokeTests) TestPostSharedExport_NotSharedPartner() {
 	require.NoError(s.T(), err)
 	require.NotEmpty(s.T(), t.AccessToken)
 
-	body := strings.NewReader(`{"since": "2026-08-01T08:00:00-05:00", "version": "v3", "resource_types": ["Patient"], "partner_id": "foo", "data_types": ["adjudicated"], "mbis": ["1234"]}`)
+	body := strings.NewReader(`{}`)
 	j, err := s.postSharedExport(t.AccessToken, body)
 	require.NoError(s.T(), err)
 	require.Equal(s.T(), 401, j.StatusCode, "non shared export partner should not be authorized to use /$shared_export")
+
+}
+
+func (s *SharedBackendSmokeTests) TestPostSharedExport_InvalidBody() {
+	e := request_types.SharedExportPayload{
+		SourceQuery: "https://dpc.cms.gov/api/v3/Group/XYZ-ABC/$export",
+		System:      "DPC-1",
+		TrackingID:  "test-tracking-id",
+		Queries: []request_types.SharedExportQuery{
+			{
+				Headers:       map[string]string{},
+				MBIs:          []string{"1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"},
+				ResourceTypes: []string{"Patient", "ExplanationOfBenefit", "Coverage"},
+				Filters:       []request_types.SharedExportFilter{},
+			},
+		},
+	}
+
+	jsonData, err := json.Marshal(e)
+	require.NoError(s.T(), err)
+	reader := bytes.NewReader(jsonData)
+	t, err := s.postToken(s.sharedAccessACO.ClientID, s.sharedAccessACO.ClientSecret)
+	require.NoError(s.T(), err)
+	require.NotEmpty(s.T(), t)
+	j, err := s.postSharedExport(t.AccessToken, reader)
+	require.NoError(s.T(), err)
+	require.Equal(s.T(), http.StatusBadRequest, j.StatusCode)
 
 }
 
@@ -153,10 +216,9 @@ func (s *SharedBackendSmokeTests) postToken(client string, secret string) (token
 }
 
 // helper function: POST $SharedExport
-// TODO: (BCDA-10498) parameterize request for local and other envs
-func (s *SharedBackendSmokeTests) postSharedExport(token string, body *strings.Reader) (*http.Response, error) {
+func (s *SharedBackendSmokeTests) postSharedExport(token string, body io.Reader) (*http.Response, error) {
 	client := &http.Client{}
-	req, _ := http.NewRequest("POST", s.host+"/api/v3/$shared_export", body)
+	req, _ := http.NewRequest("POST", s.host+`/api/v3/$shared-export`, body)
 	req.Header.Add("Accept", "application/fhir+json")
 	req.Header.Add("Prefer", "respond-async")
 	req.Header.Add("Authorization", "Bearer "+token)
@@ -168,5 +230,30 @@ func (s *SharedBackendSmokeTests) postSharedExport(token string, body *strings.R
 	}
 	defer resp.Body.Close()
 	return resp, nil
+
+}
+
+// helper function: GET $JobStatus
+func (s *SharedBackendSmokeTests) getJobStatus(token string, job string) (*http.Response, api.BulkResponseBody, error) {
+	var br api.BulkResponseBody
+	client := &http.Client{}
+	req, _ := http.NewRequest("GET", job, nil)
+	req.Header.Add("Accept", "application/fhir+json")
+	req.Header.Add("Prefer", "respond-async")
+	req.Header.Add("Authorization", "Bearer "+token)
+	req.Header.Add("User-Agent", "bcda-api-smoke-test")
+
+	resp, err := client.Do(req)
+	if err != nil {
+		return &http.Response{}, br, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode == 200 {
+		err = json.NewDecoder(resp.Body).Decode(&br)
+		require.NoError(s.T(), err)
+	}
+
+	return resp, br, nil
 
 }
