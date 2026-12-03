@@ -180,28 +180,12 @@ func (s *SharedBackendSmokeTests) TestPostSharedExport_InvalidBody() {
 	jsonData, err := json.Marshal(e)
 	require.NoError(s.T(), err)
 	reader := bytes.NewReader(jsonData)
-	tests := []struct {
-		name       string
-		body       io.Reader
-		respStatus int
-	}{
-		{"Start shared export - invalid body", reader, http.StatusBadRequest},
-		// TODO: add not happy path testing
-	}
 	t, err := s.postToken(s.sharedAccessACO.ClientID, s.sharedAccessACO.ClientSecret)
 	require.NoError(s.T(), err)
-	for _, tt := range tests {
-		s.Run(tt.name, func() {
-			require.NotEmpty(s.T(), t)
-			j, err := s.postSharedExport(t.AccessToken, tt.body)
-			require.NoError(s.T(), err)
-			require.Equal(s.T(), tt.respStatus, j.StatusCode)
-			if tt.respStatus == 202 {
-				require.Contains(s.T(), j.Header.Get("Content-Location"), "api/v3/jobs")
-
-			}
-		})
-	}
+	require.NotEmpty(s.T(), t)
+	j, err := s.postSharedExport(t.AccessToken, reader)
+	require.NoError(s.T(), err)
+	require.Equal(s.T(), http.StatusBadRequest, j.StatusCode)
 
 }
 
