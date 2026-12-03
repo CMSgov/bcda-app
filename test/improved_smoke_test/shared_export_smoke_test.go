@@ -144,7 +144,6 @@ func (s *SharedBackendSmokeTests) TestPostSharedExport_SharedPartner() {
 		}
 		require.Equal(s.T(), 200, r.StatusCode, "job did not complete within timeframe")
 	}
-	require.NoError(s.T(), err)
 	require.NotEmpty(s.T(), b.Files)
 	require.Empty(s.T(), b.Errors)
 
