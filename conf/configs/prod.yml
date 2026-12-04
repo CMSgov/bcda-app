@@ -111,7 +111,6 @@ aco_config:
         - 'partially-adjudicated'
     # States Achieving Healthcare Efficiency through Accountable Design (AHEAD) Model
     - model: 'AHEAD' # Active, managed by IHP
-    - model: 'AHEAD'
       name_pattern: '^(H[A-Z]{2}[SHPG]|MD)\d{4}$'
       performance_year_transition: '01/01'
       lookback_period: 3
