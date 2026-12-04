@@ -100,6 +100,7 @@ aco_config:
       data:
         - 'adjudicated'
         - 'partially-adjudicated'
+      lookback_period: 3
     # Long Term Enhanced ACO Design (LEAD)
     - model: 'LEAD' # Active, managed by 4i
       name_pattern: '^L\d{4}$'
