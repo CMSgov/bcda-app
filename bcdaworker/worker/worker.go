@@ -302,9 +302,6 @@ func writeBBDataToFile(
 		}
 
 		fileErrMsg, code, err := func() (string, stu3.IssueTypeCode, error) {
-			// TODO 10590 does this logic apply to shared exports/v3 as well?
-			// if v3 does not do Claim/ClaimResponse lookups, then we can get rid of getSharedBeneficiary()
-
 			// NOTE: with adjudicated data sets, we first need to lookup the Patient ID
 			// before gathering EOB/Coverage results; however with partially-adjudicated data
 			// that is not yet possible because their are no Patient FHIR resources. This
@@ -315,12 +312,13 @@ func writeBBDataToFile(
 			// This logic fork is between shared endpoint and normal job processing.  The only difference
 			// is how we set/retrieve/update the beneficiary that we then use to send a request to BFD for.
 			if cfg.IsSharedExportModel(jobArgs.CMSID) {
-				// beneID in the shared endpoint context is an MBI
-				bene, err = getSharedBeneficiary(beneID, bb, fetchBBId, jobArgs)
+				bene.MBI = beneID
+				bbID, err := getBlueButtonID(bb, beneID, jobArgs)
 				if err != nil {
 					//MBI is appended inside file, not printed out to system logs
 					return fmt.Sprintf("Error retrieving BlueButton ID for cclfBeneficiary MBI %s", beneID), stu3.IssueTypeCodeNotFound, err
 				}
+				bene.BlueButtonID = bbID
 			} else { // normal job handling
 				id, err := strconv.ParseUint(beneID, 10, 64)
 				if err != nil {
@@ -388,20 +386,6 @@ func writeBBDataToFile(
 		jobKeys = append(jobKeys, models.JobKey{JobID: id, QueJobID: &queJobID, FileName: fileUUID + "-error.ndjson", ResourceType: jobArgs.ResourceType})
 	}
 	return jobKeys, nil
-}
-
-func getSharedBeneficiary(mbi string, bb client.APIClient, fetchBBId bool, jobData worker_types.JobEnqueueArgs) (models.CCLFBeneficiary, error) {
-	cclfBeneficiary := models.CCLFBeneficiary{MBI: mbi}
-
-	if fetchBBId {
-		bbID, err := getBlueButtonID(bb, mbi, jobData)
-		if err != nil {
-			return cclfBeneficiary, err
-		}
-		cclfBeneficiary.BlueButtonID = bbID
-	}
-
-	return cclfBeneficiary, nil
 }
 
 // getBeneficiary returns the beneficiary. The bb ID value is retrieved and set in the model.

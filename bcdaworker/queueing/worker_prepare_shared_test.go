@@ -254,7 +254,6 @@ func (s *PrepareSharedWorkerTestSuite) TestPrepareSharedExportJobs() {
 	assert.Equal(s.T(), "Patient", resultSubjobs[0].ResourceType)
 	assert.Equal(s.T(), "Patient", resultSubjobs[0].TypeFilter.ResourceType)
 	assert.Equal(s.T(), constants.BFDV3Path, resultSubjobs[0].BBBasePath)
-	assert.Equal(s.T(), "adjudicated", resultSubjobs[0].DataType)
 	assert.Equal(s.T(), "gt2026-08-01T08:00:00-05:00", resultSubjobs[0].Since)
 	require.Len(s.T(), resultSubjobs[0].TypeFilter.QueryParameters, 2)
 	assert.Equal(s.T(), "service-date", resultSubjobs[0].TypeFilter.QueryParameters[0].Name)
@@ -275,7 +274,6 @@ func (s *PrepareSharedWorkerTestSuite) TestPrepareSharedExportJobs() {
 	assert.Equal(s.T(), "Claim", resultSubjobs[1].ResourceType)
 	assert.Equal(s.T(), "Claim", resultSubjobs[1].TypeFilter.ResourceType)
 	assert.Equal(s.T(), constants.BFDV3Path, resultSubjobs[1].BBBasePath)
-	assert.Equal(s.T(), "partially-adjudicated", resultSubjobs[1].DataType)
 	assert.Equal(s.T(), "gt2023-08-01T08:00:00-05:00", resultSubjobs[1].Since)
 	require.Len(s.T(), resultSubjobs[1].TypeFilter.QueryParameters, 2)
 	assert.Equal(s.T(), "service-date", resultSubjobs[1].TypeFilter.QueryParameters[0].Name)
@@ -293,7 +291,7 @@ func (s *PrepareSharedWorkerTestSuite) TestPrepareSharedExportJobs() {
 	}
 	assert.Equal(s.T(), dbresult.Status, models.JobStatusPending)
 	assert.Equal(s.T(), dbresult.JobCount, 2)
-	assert.Equal(s.T(), dbresult.BenesAttributedToACO, len(mbis)*2)
+	assert.Equal(s.T(), dbresult.BenesAttributedToACO, len(mbis))
 }
 
 func (s *PrepareSharedWorkerTestSuite) TestChunkIntoSubJobs() {
@@ -331,7 +329,6 @@ func (s *PrepareSharedWorkerTestSuite) TestChunkIntoSubJobs() {
 	assert.Equal(s.T(), "Patient", resultSubjobs[0].ResourceType)
 	assert.Equal(s.T(), "Patient", resultSubjobs[0].TypeFilter.ResourceType)
 	assert.Equal(s.T(), constants.BFDV3Path, resultSubjobs[0].BBBasePath)
-	assert.Equal(s.T(), "adjudicated", resultSubjobs[0].DataType)
 	assert.Equal(s.T(), "gt2026-08-01T08:00:00-05:00", resultSubjobs[0].Since)
 	require.Len(s.T(), resultSubjobs[0].TypeFilter.QueryParameters, 2)
 	assert.Equal(s.T(), "service-date", resultSubjobs[0].TypeFilter.QueryParameters[0].Name)
@@ -352,7 +349,6 @@ func (s *PrepareSharedWorkerTestSuite) TestChunkIntoSubJobs() {
 	assert.Equal(s.T(), "Claim", resultSubjobs[1].ResourceType)
 	assert.Equal(s.T(), "Claim", resultSubjobs[1].TypeFilter.ResourceType)
 	assert.Equal(s.T(), constants.BFDV3Path, resultSubjobs[1].BBBasePath)
-	assert.Equal(s.T(), "partially-adjudicated", resultSubjobs[1].DataType)
 	assert.Equal(s.T(), "gt2023-08-01T08:00:00-05:00", resultSubjobs[1].Since)
 	require.Len(s.T(), resultSubjobs[1].TypeFilter.QueryParameters, 2)
 	assert.Equal(s.T(), "service-date", resultSubjobs[1].TypeFilter.QueryParameters[0].Name)

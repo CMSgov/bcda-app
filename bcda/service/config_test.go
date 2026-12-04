@@ -40,20 +40,20 @@ func TestLoadConfig(t *testing.T) {
 	t.Log(toJSON(cfg.RunoutConfig))
 }
 
-func TestIsACODisabled(t *testing.T) {
+func TestIsSupportedACO(t *testing.T) {
 	tests := []struct {
 		name     string
 		cmsID    string
 		expected bool
 		cfg      *Config
 	}{
-		{"ACOIsDisabled", "TEST1234", true, &Config{ACOConfigs: []ACOConfig{{patternExp: compileRegex(t, constants.RegexACOID), Disabled: true}}}},
-		{"ACOIsEnabled", "TEST1234", false, &Config{ACOConfigs: []ACOConfig{{patternExp: compileRegex(t, constants.RegexACOID), Disabled: false}}}},
-		{"ACODoesNotExist", "DNE1234", true, &Config{ACOConfigs: []ACOConfig{{patternExp: compileRegex(t, constants.RegexACOID), Disabled: false}}}},
+		{"ACO Cfg present but is disabled", "TEST1234", false, &Config{ACOConfigs: []ACOConfig{{patternExp: compileRegex(t, constants.RegexACOID), Disabled: true}}}},
+		{"ACO Cfg present and is enabled", "TEST1234", true, &Config{ACOConfigs: []ACOConfig{{patternExp: compileRegex(t, constants.RegexACOID), Disabled: false}}}},
+		{"ACO Cfg not present", "DNE1234", false, &Config{ACOConfigs: []ACOConfig{{patternExp: compileRegex(t, constants.RegexACOID), Disabled: false}}}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.expected, tt.cfg.IsACODisabled(tt.cmsID))
+			assert.Equal(t, tt.expected, tt.cfg.IsSupportedACO(tt.cmsID))
 		})
 	}
 }

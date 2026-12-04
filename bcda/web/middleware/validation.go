@@ -188,8 +188,6 @@ func validateTypeFilterParameter(r *http.Request, rw fhirResponseWriter, w http.
 	return typeFilterParams, true
 }
 
-// TODO: BCDA-10505 validate the request body, headers, etc
-// separate ticket: bcda api checks the aco config several times, we should add this to request context so we don't need to regex+loop each time
 // ValidateSharedExportPayload validates the payload, converts to queries, and sets them into context
 func ValidateSharedExportPayload(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -253,13 +251,8 @@ func validateAndGenerateQueries(payload rt.SharedExportPayload) ([]rt.SharedExpo
 			issues = append(issues, "missing resource_types in query")
 		}
 
-		// TODO 10590 how do we want to handle Claim and ClaimResponse resource types?
-		// they are built into EoB as per v3.  Do we want to silently filter them out or explicitly return an error?
-		// if we do nothing we are trusting our users but could be problematic as currently we dont pass in ClaimsWindow (service-date) to our BFD requests
-		// we should also update the below check if we dont want to allow Claim and ClaimResponse
-
 		for _, rt := range query.ResourceTypes {
-			if !slices.Contains([]string{"Patient", "Coverage", "ExplanationOfBenefit", "Claim", "ClaimResponse"}, rt) {
+			if !slices.Contains([]string{"Patient", "Coverage", "ExplanationOfBenefit"}, rt) {
 				issues = append(issues, fmt.Sprintf("invalid resource_type in query: %s", rt))
 			}
 		}
@@ -315,9 +308,6 @@ func deriveAndValidateSharedFilters(query rt.SharedExportQuery) (rt.SharedExport
 				continue
 			}
 
-			// TODO 10590 how do we want to handle _typeFilter subqueries for resource types other than EoB?
-			// currently we only support EoB resource types.  If we want to support other resource types
-			// we will need to adjust our code or have separate validation logic.
 			err = fhir.ValidateTypeFilterSubquery(typeFilter)
 			if err != nil {
 				return derivedData, fmt.Errorf("invalid _typeFilter subquery: %v", err)

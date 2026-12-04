@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/CMSgov/bcda-app/bcda/client"
@@ -120,12 +121,13 @@ func (w *PrepareSharedJobWorker) prepareSharedExportJobs(ctx context.Context, ar
 	}
 
 	args.Job.JobCount = len(exports)
-	totalMBIs := 0
+	allMBIs := []string{}
 	for _, query := range args.Queries {
-		totalMBIs += len(query.MBIs)
+		allMBIs = append(allMBIs, query.MBIs...)
 	}
-	// TODO 10590 validate whether this is accurate (are MBIs between queries unique?)
-	args.Job.BenesAttributedToACO = totalMBIs
+	slices.Sort(allMBIs)
+	uniqMBIs := slices.Compact(allMBIs)
+	args.Job.BenesAttributedToACO = len(uniqMBIs)
 
 	return exports, err
 }
@@ -142,8 +144,6 @@ func chunkIntoSubJobs(args worker_types.PrepareSharedJobArgs) ([]*worker_types.J
 
 			chunks := service.ChunkByIDs(query.MBIs, maxBeneficiaries)
 			for _, beneIDs := range chunks {
-				// TODO 10590: validate this is correct logic (resource type determines data type, we wont use the passed in DataTypes from the payload)
-				// TODO verify that we dont actually use DataType downstream anywhere?
 				dataType := service.GetDataType(resourceType)
 
 				id, err := safecast.ToInt(args.Job.ID)
@@ -156,7 +156,6 @@ func chunkIntoSubJobs(args worker_types.PrepareSharedJobArgs) ([]*worker_types.J
 					BBBasePath:       args.BFDPath,
 					BeneficiaryIDs:   beneIDs, // in the case of shared export these are MBIs
 					CMSID:            args.CMSID,
-					DataType:         dataType,
 					ID:               id,
 					RequestingSystem: args.RequestingSystem,
 					ResourceType:     resourceType,
@@ -169,8 +168,6 @@ func chunkIntoSubJobs(args worker_types.PrepareSharedJobArgs) ([]*worker_types.J
 				if dataType == constants.Adjudicated {
 					enqueueArgs.TransactionTime = args.Job.TransactionTime
 				}
-
-				// TODO 10590 verify that we dont need to set ClaimsWindow in context of shared export and v3
 
 				jobs = append(jobs, &enqueueArgs)
 			}
@@ -185,7 +182,6 @@ func (w *PrepareSharedJobWorker) getBundleLastUpdated(args worker_types.PrepareS
 		return time.Time{}, fmt.Errorf("no queries provided")
 	}
 
-	// TODO: 10590 first Query is used for since, but many can be passed in
 	jobData := worker_types.JobEnqueueArgs{
 		BBBasePath:      args.BFDPath,
 		Since:           args.Queries[0].Since.String(),
