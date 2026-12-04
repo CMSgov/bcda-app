@@ -100,6 +100,29 @@ aco_config:
       data:
         - 'adjudicated'
         - 'partially-adjudicated'
+    # Long Term Enhanced ACO Design (LEAD)
+    - model: 'LEAD' # Active, managed by 4i
+      name_pattern: '^L\d{4}$'
+      performance_year_transition: '01/01'
+      lookback_period: 3
+      data:
+        - 'adjudicated'
+        - 'partially-adjudicated'
+    # States Achieving Healthcare Efficiency through Accountable Design (AHEAD) Model
+    - model: 'AHEAD' # Active, managed by IHP
+      name_pattern: '^(H[A-Z]{2}[SHPG]|MD)\d{4}$'
+      performance_year_transition: '01/01'
+      lookback_period: 3
+      data:
+        - 'adjudicated'
+        - 'partially-adjudicated'
+      attribution_file:
+        file_type: 'csv'
+        name_pattern: '(P|T)\.(AHEAD)\.((?:H[A-Z]{2}[SHPG]|MD)\d{4})\.(Y)(\d{2})\.(D\d{6}\.T\d{6})\d'
+        model_identifier: 'AHEAD'
+        file_performance_year: 5
+        file_date: 6
+        metadata_matches: 7
 rate_limit_config:
   all: true
   acos: []
@@ -107,5 +130,7 @@ v1_v2_deny_regexes:
   - '^IOTA\d{3}'
   - '^ACCES\d{5}$'
   - '^GUIDE-\d{4}$'
+  - '^L\d{4}$'
+  - '^(H[A-Z]{2}[SHPG]|MD)\d{4}$'
 v3_no_partial_claims_models:
   - 'GUIDE'
