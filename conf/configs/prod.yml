@@ -97,6 +97,7 @@ aco_config:
     # Increasing Organ Transplant Access (IOTA) Model
     - model: 'IOTA' # Active, managed via 4i
       name_pattern: '^IOTA\d{3}$'
+      lookback_period: 3
       data:
         - 'adjudicated'
         - 'partially-adjudicated'
