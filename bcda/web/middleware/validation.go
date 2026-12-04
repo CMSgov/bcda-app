@@ -279,6 +279,8 @@ func deriveAndValidateSharedFilters(query rt.SharedExportQuery) (rt.SharedExport
 		SharedExportQuery: query,
 	}
 
+	sinceFilterCount, typeFilterCount := 0, 0
+
 	for _, data := range query.Filters {
 		switch data.Name {
 		case "_since":
@@ -297,6 +299,7 @@ func deriveAndValidateSharedFilters(query rt.SharedExportQuery) (rt.SharedExport
 			}
 
 			derivedData.Since = parsedSince
+			sinceFilterCount++
 		case "_typeFilter":
 			var typeFilter fhir.TypeFilterSubquery
 			err := json.Unmarshal(data.Value, &typeFilter)
@@ -314,9 +317,18 @@ func deriveAndValidateSharedFilters(query rt.SharedExportQuery) (rt.SharedExport
 			}
 
 			derivedData.TypeFilter = typeFilter
+			typeFilterCount++
 		default:
 			return derivedData, fmt.Errorf("unexpected filter field: %s", data.Name)
 		}
+	}
+
+	if sinceFilterCount > 1 {
+		return derivedData, fmt.Errorf("multiple _since parameters are not allowed in a single query")
+	}
+
+	if typeFilterCount > 1 {
+		return derivedData, fmt.Errorf("multiple _typeFilter parameters are not allowed in a single query")
 	}
 
 	if derivedData.Since.IsZero() {

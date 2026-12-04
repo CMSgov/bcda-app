@@ -144,8 +144,6 @@ func chunkIntoSubJobs(args worker_types.PrepareSharedJobArgs) ([]*worker_types.J
 
 			chunks := service.ChunkByIDs(query.MBIs, maxBeneficiaries)
 			for _, beneIDs := range chunks {
-				dataType := service.GetDataType(resourceType)
-
 				id, err := safecast.ToInt(args.Job.ID)
 				if err != nil {
 					return jobs, err
@@ -161,12 +159,8 @@ func chunkIntoSubJobs(args worker_types.PrepareSharedJobArgs) ([]*worker_types.J
 					ResourceType:     resourceType,
 					Since:            service.FormatSinceArg(query.Since),
 					TransactionID:    args.TransactionID,
-					TransactionTime:  args.CreationTime,
+					TransactionTime:  args.Job.TransactionTime, // since dataType is always Adjudicated we use the jobs transaction time
 					TypeFilter:       query.TypeFilter,
-				}
-
-				if dataType == constants.Adjudicated {
-					enqueueArgs.TransactionTime = args.Job.TransactionTime
 				}
 
 				jobs = append(jobs, &enqueueArgs)
@@ -184,8 +178,8 @@ func (w *PrepareSharedJobWorker) getBundleLastUpdated(args worker_types.PrepareS
 
 	jobData := worker_types.JobEnqueueArgs{
 		BBBasePath:      args.BFDPath,
-		Since:           args.Queries[0].Since.String(),
-		TransactionTime: time.Now(),
+		Since:           service.FormatSinceArg(args.Queries[0].Since),
+		TransactionTime: args.CreationTime,
 	}
 
 	var err error

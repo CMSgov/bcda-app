@@ -19,7 +19,7 @@ type RequestParameters struct {
 // used by Shared Export POST requests
 type SharedExportPayload struct {
 	Queries     []SharedExportQuery `json:"queries"`
-	SourceQuery string              `json:"source_query,omitempty"`
+	SourceQuery string              `json:"source_query"`
 	System      string              `json:"system"`
 	TrackingID  string              `json:"tracking_id"`
 }

@@ -1126,7 +1126,51 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 					},
 					{
 						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
-						"resource_types": ["Claim", "InvalidResourceType"],
+						"resource_types": ["Claim", "ClaimResponse"],
+						"filters": [
+							{
+								"name": "_since",
+								"value": "2023-08-01T08:00:00-05:00"
+							}
+						]
+					}
+				]
+			}`,
+		}, {
+			"unknown resource_types",
+			`{
+				"system": "test-system",
+				"tracking_id": "test-tracking-id",
+				"queries": [
+					{
+						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
+						"resource_types": ["ExplanationOfBenefit"],
+						"source_query": "https://test.test.cms.gov/v3/Patient&params=test",
+						"filters": [
+							{
+								"name": "_since",
+								"value": "2026-08-01T08:00:00-05:00"
+							}, {
+								"name": "_typeFilter",
+								"value": {
+									"resource_type": "ExplanationOfBenefit",
+									"query_parameters": [
+										{
+											"name": "service-date",
+											"value": "lt2021-02-15"
+										},
+										{
+											"name": "_tag",
+											"value": "https://bluebutton.cms.gov/fhir/CodeSystem/Final-Action|FinalAction"
+										}
+									]
+								}
+							}
+						]
+					},
+					{
+						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
+						"resource_types": ["InvalidResourceType"],
 						"filters": [
 							{
 								"name": "_since",
@@ -1214,6 +1258,54 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 							{
 								"name": "_since",
 								"value": "bad-date-time"
+							}
+						]
+					}
+				]
+			}`,
+		}, {
+			"multiple _since params passed in",
+			`{
+				"source_query": "https://test.test.cms.gov/v3/Patient&params=test",
+				"system": "test-system",
+				"tracking_id": "test-tracking-id",
+				"queries": [
+					{
+						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
+						"resource_types": ["ExplanationOfBenefit"],
+						"filters": [
+							{
+								"name": "_since",
+								"value": "2023-08-01T08:00:00-05:00"
+							}, {
+								"name": "_typeFilter",
+								"value": {
+									"resource_type": "ExplanationOfBenefit",
+									"query_parameters": [
+										{
+											"name": "service-date",
+											"value": "lt2021-02-15"
+										},
+										{
+											"name": "_tag",
+											"value": "https://bluebutton.cms.gov/fhir/CodeSystem/Final-Action|FinalAction"
+										}
+									]
+								}
+							}
+						]
+					},
+					{
+						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
+						"resource_types": ["Patient"],
+						"filters": [
+							{
+								"name": "_since",
+								"value": "2023-08-01T08:00:00-05:00"
+							},
+							{
+								"name": "_since",
+								"value": "2025-08-01T08:00:00-05:00"
 							}
 						]
 					}
@@ -1419,6 +1511,80 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 										{
 											"name": "service-date",
 											"value": "lt2021-02-15"
+										},
+										{
+											"name": "_tag",
+											"value": "https://bluebutton.cms.gov/fhir/CodeSystem/Final-Action|FinalAction"
+										}
+									]
+								}
+							}
+						]
+					}
+				]
+			}`,
+		}, {
+			"multiple _typeFilter params passed in",
+			`{
+				"source_query": "https://test.test.cms.gov/v3/Patient&params=test",
+				"system": "test-system",				
+				"tracking_id": "test-tracking-id",
+				"queries": [
+					{
+						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
+						"resource_types": ["ExplanationOfBenefit"],
+						"filters": [
+							{
+								"name": "_since",
+								"value": "2026-08-01T08:00:00-05:00"
+							}, {
+								"name": "_typeFilter",
+								"value": {
+									"resource_type": "ExplanationOfBenefit",
+									"query_parameters": [
+										{
+											"name": "service-date",
+											"value": "lt2021-02-15"
+										},
+										{
+											"name": "_tag",
+											"value": "https://bluebutton.cms.gov/fhir/CodeSystem/Final-Action|FinalAction"
+										}
+									]
+								}
+							}
+						]
+					},
+					{
+						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
+						"resource_types": ["Patient"],
+						"filters": [
+							{
+								"name": "_since",
+								"value": "2023-08-01T08:00:00-05:00"
+							}, {
+								"name": "_typeFilter",
+								"value": {
+									"resource_type": "ExplanationOfBenefit",
+									"query_parameters": [
+										{
+											"name": "service-date",
+											"value": "lt2021-02-15"
+										},
+										{
+											"name": "_tag",
+											"value": "https://bluebutton.cms.gov/fhir/CodeSystem/Final-Action|FinalAction"
+										}
+									]
+								}
+							}, {
+								"name": "_typeFilter",
+								"value": {
+									"resource_type": "ExplanationOfBenefit",
+									"query_parameters": [
+										{
+											"name": "service-date",
+											"value": "lt2023-02-15"
 										},
 										{
 											"name": "_tag",
