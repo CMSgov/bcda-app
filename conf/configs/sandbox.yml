@@ -97,10 +97,10 @@ aco_config:
         metadata_matches: 7
     - model: 'IOTA'
       name_pattern: '^IOTA\d{3}$'
+      lookback_period: 3
       data:
         - 'adjudicated'
         - 'partially-adjudicated'
-      lookback_period: 3
     - model: 'LEAD'
       name_pattern: '^L\d{4}$'
       performance_year_transition: '01/01'
