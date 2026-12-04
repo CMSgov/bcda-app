@@ -1051,13 +1051,13 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 		}, {
 			"missing resource_types",
 			`{
+				"source_query": "https://test.test.cms.gov/v3/Patient&params=test",
 				"system": "test-system",
 				"tracking_id": "test-tracking-id",
 				"queries": [
 					{
 						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
 						"resource_types": ["ExplanationOfBenefit"],
-						"source_query": "https://test.test.cms.gov/v3/Patient&params=test",
 						"filters": [
 							{
 								"name": "_since",
@@ -1082,7 +1082,6 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 					},
 					{
 						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
-						"source_query": "https://test.test.cms.gov/v3/Patient&params=test",
 						"filters": [
 							{
 								"name": "_since",
@@ -1095,13 +1094,13 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 		}, {
 			"invalid resource_types",
 			`{
+				"source_query": "https://test.test.cms.gov/v3/Patient&params=test",
 				"system": "test-system",
 				"tracking_id": "test-tracking-id",
 				"queries": [
 					{
 						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
 						"resource_types": ["ExplanationOfBenefit"],
-						"source_query": "https://test.test.cms.gov/v3/Patient&params=test",
 						"filters": [
 							{
 								"name": "_since",
@@ -1139,13 +1138,13 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 		}, {
 			"unknown resource_types",
 			`{
+				"source_query": "https://test.test.cms.gov/v3/Patient&params=test",	
 				"system": "test-system",
 				"tracking_id": "test-tracking-id",
 				"queries": [
 					{
 						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
 						"resource_types": ["ExplanationOfBenefit"],
-						"source_query": "https://test.test.cms.gov/v3/Patient&params=test",
 						"filters": [
 							{
 								"name": "_since",
