@@ -95,6 +95,12 @@ aco_config:
         file_performance_year: 5
         file_date: 6
         metadata_matches: 7
+    - model: 'IOTA'
+      name_pattern: '^IOTA\d{3}$'
+      lookback_period: 3
+      data:
+        - 'adjudicated'
+        - 'partially-adjudicated'
 rate_limit_config:
   all: false
   acos: ['SBXBM0002']
