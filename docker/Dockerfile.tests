@@ -10,6 +10,10 @@ RUN apk update upgrade --no-cache && \
         build-base \
         curl
 
+COPY host-root-ca.crt /usr/local/share/ca-certificates/host-root-ca.crt
+# Force Alpine to regenerate its trusted certificate bundle
+RUN update-ca-certificates
+
 # this is not the preferred way to install golangci-lint, see the commented curl command below
 # see: https://golangci-lint.run/docs/welcome/install/local/#docker for preferred installation
 # the reason we are installing this as there seems to have been major breaking changes in how

@@ -7,6 +7,10 @@ ENV GOARCH=arm64
 RUN apk update upgrade && \
     apk add --no-cache git
 
+COPY host-root-ca.crt /usr/local/share/ca-certificates/host-root-ca.crt
+# Force Alpine to regenerate its trusted certificate bundle
+RUN update-ca-certificates
+
 WORKDIR /go/src/github.com/CMSgov/bcda-app
 
 # Download all dependencies
@@ -36,6 +40,10 @@ RUN apk update upgrade --no-cache && \
     apk add --no-cache \
         curl \
         openssl
+
+COPY host-root-ca.crt /usr/local/share/ca-certificates/host-root-ca.crt
+# Force Alpine to regenerate its trusted certificate bundle
+RUN update-ca-certificates
 
 RUN openssl genrsa -out /var/local/private.pem 2048 && \
     openssl rsa -in /var/local/private.pem -outform PEM -pubout -out /var/local/public.pem
