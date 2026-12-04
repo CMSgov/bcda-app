@@ -101,13 +101,16 @@ aco_config:
       data:
         - 'adjudicated'
         - 'partially-adjudicated'
-    - model: 'LEAD'
+    # Long Term Enhanced ACO Design (LEAD) Model
+    - model: 'LEAD' # Active, managed by 4i
       name_pattern: '^L\d{4}$'
       performance_year_transition: '01/01'
       lookback_period: 3
       data:
         - 'adjudicated'
         - 'partially-adjudicated'
+    # States Achieving Healthcare Efficiency through Accountable Design (AHEAD) Model
+    - model: 'AHEAD' # Active, managed by IHP
     - model: 'AHEAD'
       name_pattern: '^(H[A-Z]{2}[SHPG]|MD)\d{4}$'
       performance_year_transition: '01/01'
