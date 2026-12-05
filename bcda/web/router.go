@@ -86,8 +86,6 @@ func NewAPIRouter(db *sql.DB, pool *pgxv5Pool.Pool, provider auth.Provider) http
 	})
 
 	apiV3 := v3.NewApiV3(db, pool)
-	// TODO: (BCDA-10498)  middleware can be consolidated, handlers listed as duplicates
-	// most of these could be declared outside the sub router one time
 	var v3RequestValidators = []func(http.Handler) http.Handler{
 		middleware.ACOEnabled(cfg),
 		middleware.ValidateRequestURL,
@@ -99,18 +97,16 @@ func NewAPIRouter(db *sql.DB, pool *pgxv5Pool.Pool, provider auth.Provider) http
 	var SharedExportHandlers = []func(http.Handler) http.Handler{
 		middleware.ACOEnabled(cfg),
 		middleware.ValidateRequestHeaders,
-		// TODO 10590 how can we check for duplicate jobs?  do we need to?
-		// rlm.CheckConcurrentJobs,
 		middleware.HasSharedExportAccess(cfg),
 		middleware.ValidateSharedExportPayload,
 	}
 
+	// TODO: BCDA-10700 limit shared export models to deletejob and shared export (all middleware needs updating)
 	r.Route("/api/v3", func(r chi.Router) {
 		r.With(slices.Concat(commonAuth, v3RequestValidators, JobRateLimit)...).Get("/Patient/$export", apiV3.BulkPatientRequest)
 		r.With(slices.Concat(commonAuth, v3RequestValidators, JobRateLimit)...).Get("/Group/{groupId}/$export", apiV3.BulkGroupRequest)
 		r.With(append(commonAuth, am.RequireTokenJobMatch(db))...).Get(constants.JOBIDPath, apiV3.JobStatus)
 		r.With(append(commonAuth, v3RequestValidators...)...).Get("/jobs", apiV3.JobsStatus)
-		// TODO: (BCDA-10498) limit shared export models to deletejob and shared export (all middleware needs updating)
 		r.With(append(commonAuth, am.RequireTokenJobMatch(db))...).Delete(constants.JOBIDPath, apiV3.DeleteJob)
 		r.With(commonAuth...).Get("/attribution_status", apiV3.AttributionStatus)
 		if utils.GetEnvBool("SHARED_ENDPOINT_ENABLED", false) {

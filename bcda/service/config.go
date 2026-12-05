@@ -118,23 +118,12 @@ func (cfg *Config) ComputeFields() (err error) {
 	return nil
 }
 
-// TODO: (BCDA-10498) this could be moved under IsSupportedACO
-func (cfg *Config) IsACODisabled(CMSID string) bool {
-	for _, ACOcfg := range cfg.ACOConfigs {
-		if ACOcfg.patternExp.MatchString(CMSID) {
-			return ACOcfg.Disabled
-		}
-	}
-	// If the ACO does not exist in our config they are automatically disabled
-	return true
-}
-
-// IsSupportedACO determines if the particular ACO is supported by checking
-// its CMS_ID against the supported formats.
+// IsSupportedACO determines if the entity is active/enabled by checking
+// its CMS_ID against the supported formats and verifying model is not marked as disabled.
 func (cfg *Config) IsSupportedACO(cmsID string) bool {
-	for _, aco := range cfg.ACOConfigs {
-		if aco.patternExp.MatchString(cmsID) {
-			return true
+	for _, acoCfg := range cfg.ACOConfigs {
+		if acoCfg.patternExp.MatchString(cmsID) {
+			return !acoCfg.Disabled
 		}
 	}
 	return false
