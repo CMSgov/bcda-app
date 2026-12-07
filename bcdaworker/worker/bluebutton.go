@@ -22,7 +22,7 @@ func getBlueButtonID(bb client.APIClient, mbi string, jobData worker_types.JobEn
 	var patient models.Patient
 	err = json.Unmarshal([]byte(jsonData), &patient)
 	if err != nil {
-		return "", err
+		return "", &bcdaErrs.UnmarshalError{}
 	}
 
 	if len(patient.Entry) == 0 {

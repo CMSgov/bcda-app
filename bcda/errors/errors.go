@@ -127,3 +127,26 @@ type RequestedBeneficiaryNotFoundError struct {
 func (e *RequestedBeneficiaryNotFoundError) Error() string {
 	return fmt.Sprintf("requested beneficiary not found, err: %s", e.Msg)
 }
+
+type UnmarshalError struct {
+}
+
+func (e *UnmarshalError) Error() string {
+	return "failed to unmarshal data"
+}
+
+type BFDRequestError struct {
+	Msg string
+}
+
+func (e *BFDRequestError) Error() string {
+	return fmt.Sprintf("request to BFD failed: %s", e.Msg)
+}
+
+type InsertRiverQueueJobError struct {
+	JobType string
+}
+
+func (e *InsertRiverQueueJobError) Error() string {
+	return fmt.Sprintf("failed to insert job of type: %s", e.JobType)
+}

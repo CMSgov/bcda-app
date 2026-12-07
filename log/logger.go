@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"regexp"
 	"time"
 
 	"github.com/CMSgov/bcda-app/bcda/constants"
@@ -51,6 +52,15 @@ func newLogger() *logrus.Logger {
 		DisableHTMLEscape: true,
 		TimestampFormat:   time.RFC3339Nano,
 	})
+	hook := &SensitiveDataHook{
+		Mask: "sensitive value redacted",
+		Patterns: []*regexp.Regexp{
+			// mbis
+			regexp.MustCompile(`([1-9]{1}[a-zA-Z]{1}[A-Z0-9]{1}[0-9]{1}-?[A-Z]{1}[A-Z0-9]{1}[0-9]{1}-?[A-Z]{2}[0-9]{1}[0-9]{1})`),
+		},
+	}
+
+	logger.AddHook(hook)
 	logger.SetReportCaller(true)
 	return logger
 }
@@ -62,6 +72,15 @@ func defaultFieldLogger(logType string) logrus.FieldLogger {
 		DisableHTMLEscape: true,
 		TimestampFormat:   time.RFC3339Nano,
 	})
+	hook := &SensitiveDataHook{
+		Mask: "sensitive value redacted",
+		Patterns: []*regexp.Regexp{
+			// mbis
+			regexp.MustCompile(`([1-9]{1}[a-zA-Z]{1}[A-Z0-9]{1}[0-9]{1}-?[A-Z]{1}[A-Z0-9]{1}[0-9]{1}-?[A-Z]{2}[0-9]{1}[0-9]{1})`),
+		},
+	}
+
+	logger.AddHook(hook)
 	logger.SetReportCaller(true)
 	fields := defaultFields("default")
 	fields["log_type"] = logType
@@ -175,4 +194,51 @@ func WriteInfoWithFields(ctx context.Context, msg string, fields logrus.Fields) 
 
 	nCtx := context.WithValue(ctx, CtxLoggerKey, &StructuredLoggerEntry{Logger: logger})
 	return nCtx, logger
+}
+
+// Used for scrubbing sensitive values; additional regex can be added in the logger setup above
+type SensitiveDataHook struct {
+	Patterns []*regexp.Regexp
+	Mask     string
+}
+
+func (h *SensitiveDataHook) Levels() []logrus.Level {
+	return logrus.AllLevels
+}
+
+func (h *SensitiveDataHook) Fire(entry *logrus.Entry) error {
+	for key, val := range entry.Data {
+		entry.Data[key] = h.scrubValue(val)
+	}
+	entry.Message = h.scrubString(entry.Message)
+
+	return nil
+}
+
+func (h *SensitiveDataHook) scrubValue(val interface{}) interface{} {
+	switch v := val.(type) {
+	case string:
+		return h.scrubString(v)
+	case fmt.Stringer:
+		return h.scrubString(v.String())
+	case map[string]interface{}:
+		for k, subVal := range v {
+			v[k] = h.scrubValue(subVal)
+		}
+		return v
+	case []string:
+		for i, s := range v {
+			v[i] = h.scrubString(s)
+		}
+		return v
+	default:
+		return val
+	}
+}
+
+func (h *SensitiveDataHook) scrubString(s string) string {
+	for _, re := range h.Patterns {
+		s = re.ReplaceAllString(s, h.Mask)
+	}
+	return s
 }

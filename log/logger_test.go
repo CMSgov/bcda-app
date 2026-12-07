@@ -194,3 +194,18 @@ func TestSlogLogger(t *testing.T) {
 	assert.Equal(t, "bcda", logJson["source_app"])
 	assert.Equal(t, constants.Version, logJson["version"])
 }
+
+func TestSensitiveDataHook(t *testing.T) {
+	apiLogger := defaultFieldLogger("test-log-type")
+	testLogger := test.NewLocal(testUtils.GetLogger(apiLogger))
+	newLogEntry := &StructuredLoggerEntry{Logger: apiLogger}
+	ctx := context.WithValue(context.Background(), CtxLoggerKey, newLogEntry)
+
+	// test mbi
+	WriteInfoWithFields(ctx, "test-msg", logrus.Fields{"foo": "1SY2C00AA00"})
+	entry := testLogger.LastEntry()
+
+	assert.Equal(t, "test-msg", entry.Message)
+	assert.Equal(t, "sensitive value found and redacted", entry.Data["foo"])
+
+}

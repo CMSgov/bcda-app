@@ -9,6 +9,7 @@ import (
 	"context"
 	"database/sql"
 
+	bcdaErrs "github.com/CMSgov/bcda-app/bcda/errors"
 	"github.com/CMSgov/bcda-app/bcda/service"
 	"github.com/CMSgov/bcda-app/bcdaworker/queueing/worker_types"
 
@@ -64,7 +65,7 @@ func (q riverEnqueuer) AddJob(ctx context.Context, tx pgxv5.Tx, job worker_types
 		Priority: priority,
 	})
 	if err != nil {
-		return err
+		return &bcdaErrs.InsertRiverQueueJobError{JobType: "RiverJob"}
 	}
 
 	return nil
@@ -82,7 +83,7 @@ func (q riverEnqueuer) AddPrepareJob(ctx context.Context, job worker_types.Prepa
 func (q riverEnqueuer) AddPrepareSharedJob(ctx context.Context, job worker_types.PrepareSharedJobArgs) error {
 	_, err := q.Insert(ctx, job, nil)
 	if err != nil {
-		return err
+		return &bcdaErrs.InsertRiverQueueJobError{JobType: "PrepareSharedJob"}
 	}
 
 	return err

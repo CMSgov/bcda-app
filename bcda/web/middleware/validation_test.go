@@ -13,8 +13,10 @@ import (
 	"github.com/CMSgov/bcda-app/bcda/constants"
 	"github.com/CMSgov/bcda-app/bcda/fhir"
 	"github.com/CMSgov/bcda-app/bcda/responseutils"
+	"github.com/CMSgov/bcda-app/bcda/testUtils"
 	"github.com/CMSgov/bcda-app/log"
 	"github.com/sirupsen/logrus"
+	"github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -1489,4 +1491,37 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 			assert.Contains(s.T(), resp.Body.String(), "invalid params")
 		})
 	}
+}
+
+func (s *MiddlewareTestSuite) TestValidateShared_FailUnmarshallBody() {
+	resp := httptest.NewRecorder()
+
+	testLogger := test.NewLocal(testUtils.GetLogger(log.API))
+	// trailing comma fails unmarshal
+	body := strings.NewReader(`
+		{
+			"source_query": "https://test.test.cms.gov/v3/Patient&params=test",,
+			"system": "test-system",
+			"tracking_id": "test-tracking-id",
+			"queries": [
+				{
+					"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
+					"resource_types": ["Claim", "ClaimResponse"],
+					"filters": [
+						{
+							"name": "_since",
+							"value": "2023-08-01T08:00:00-05:00"
+						}
+					]
+				}
+			]
+		}
+	`)
+
+	handlerToTest := ValidateSharedExportPayload(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	req := httptest.NewRequest("GET", "http:///v1/testing", body)
+	handlerToTest.ServeHTTP(resp, req)
+	entry := testLogger.LastEntry()
+	assert.Equal(s.T(), "failed to unmarshal data", entry.Message)
+	require.Equal(s.T(), 400, resp.Code)
 }

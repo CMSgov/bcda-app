@@ -21,6 +21,7 @@ import (
 	fhirClient "github.com/CMSgov/bcda-app/bcda/client/fhir"
 	"github.com/CMSgov/bcda-app/bcda/constants"
 
+	bcdaErrs "github.com/CMSgov/bcda-app/bcda/errors"
 	"github.com/CMSgov/bcda-app/bcda/fhir"
 	"github.com/CMSgov/bcda-app/bcda/utils"
 	"github.com/CMSgov/bcda-app/bcdaworker/queueing/worker_types"
@@ -333,6 +334,7 @@ func (bbc *BlueButtonClient) getRawData(method string, jobData worker_types.JobE
 	err := backoff.RetryNotify(func() error {
 		req, err := http.NewRequest(method, u.String(), body)
 		if err != nil {
+			err = &bcdaErrs.BFDRequestError{Msg: "failed to build request to BFD"}
 			logger.Error(err)
 			return err
 		}
@@ -352,7 +354,7 @@ func (bbc *BlueButtonClient) getRawData(method string, jobData worker_types.JobE
 	},
 		b,
 		func(err error, d time.Duration) {
-			logger.Infof("Blue Button request failed %s. Retry in %s", err, d.String())
+			logger.Warnf("Blue Button request failed %s. Retry in %s", err, d.String())
 		},
 	)
 

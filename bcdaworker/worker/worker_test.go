@@ -236,6 +236,7 @@ func (s *WorkerTestSuite) TestGetBlueButtonID_NonHappyPaths() {
 		{"Error handling for missing identifier", `{"id":"badID","entry":[]}`, "", errors.New("requested beneficiary not found, err: patient identifier not found for MBI")},
 		{"Error handling for not found identifier", `{"id":"abcdef12000","entry":[{}]}`, "", errors.New("requested beneficiary not found, err: identifier not found")},
 		{"Error handling for not found Blue Button identifier", `{"id":"abcdef12000","entry":[{"resource":{"identifier":[{"system":"us-mbi","value":"abcdef12000"}]}}]}`, "", errors.New("requested beneficiary not found, err: identifier not found in the identifiers")},
+		{"Error handling for unmarshal failure", `{"id":"abcdef12000",,"entry":[{"resource":{"identifier":[{"system":"us-mbi","value":"abcdef12000"}]}}]}`, "abcdef12000", &bcdaErrs.UnmarshalError{}},
 	}
 
 	for _, tt := range tests {
