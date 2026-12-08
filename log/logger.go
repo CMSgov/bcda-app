@@ -56,7 +56,7 @@ func newLogger() *logrus.Logger {
 		Mask: "sensitive value redacted",
 		Patterns: []*regexp.Regexp{
 			// mbis
-			regexp.MustCompile(`([1-9]{1}[a-zA-Z]{1}[A-Z0-9]{1}[0-9]{1}-?[A-Z]{1}[A-Z0-9]{1}[0-9]{1}-?[A-Z]{2}[0-9]{1}[0-9]{1})`),
+			regexp.MustCompile(`[1-9][a-zA-Z][a-zA-Z0-9][0-9]-?[a-zA-Z][a-zA-Z0-9][0-9]-?[a-zA-Z]{2}[0-9]{2}`),
 		},
 	}
 
@@ -76,9 +76,14 @@ func defaultFieldLogger(logType string) logrus.FieldLogger {
 		Mask: "sensitive value redacted",
 		Patterns: []*regexp.Regexp{
 			// mbis
-			regexp.MustCompile(`([1-9]{1}[a-zA-Z]{1}[A-Z0-9]{1}[0-9]{1}-?[A-Z]{1}[A-Z0-9]{1}[0-9]{1}-?[A-Z]{2}[0-9]{1}[0-9]{1})`),
+			regexp.MustCompile(`[1-9][a-zA-Z][a-zA-Z0-9][0-9]-?[a-zA-Z][a-zA-Z0-9][0-9]-?[a-zA-Z]{2}[0-9]{2}`),
 		},
 	}
+
+	//	We can make this regex a bit cleaner. We don't need quantifiers if we want to match exactly once.
+
+	// [1-9]{1}[a-zA-Z]{1} will be the same as [1-9][a-zA-Z]
+	// [0-9]{1}[0-9]{1} is simply [0-9]{2} (like we are doing with [A-Z]{2})
 
 	logger.AddHook(hook)
 	logger.SetReportCaller(true)
@@ -196,7 +201,7 @@ func WriteInfoWithFields(ctx context.Context, msg string, fields logrus.Fields) 
 	return nCtx, logger
 }
 
-// Used for scrubbing sensitive values; additional regex can be added in the logger setup above
+// Used for sanitizing sensitive values; additional regex can be added in the logger setup above
 type SensitiveDataHook struct {
 	Patterns []*regexp.Regexp
 	Mask     string
@@ -208,27 +213,27 @@ func (h *SensitiveDataHook) Levels() []logrus.Level {
 
 func (h *SensitiveDataHook) Fire(entry *logrus.Entry) error {
 	for key, val := range entry.Data {
-		entry.Data[key] = h.scrubValue(val)
+		entry.Data[key] = h.sanitizeValue(val)
 	}
-	entry.Message = h.scrubString(entry.Message)
+	entry.Message = h.sanitizeString(entry.Message)
 
 	return nil
 }
 
-func (h *SensitiveDataHook) scrubValue(val interface{}) interface{} {
+func (h *SensitiveDataHook) sanitizeValue(val interface{}) interface{} {
 	switch v := val.(type) {
 	case string:
-		return h.scrubString(v)
+		return h.sanitizeString(v)
 	case fmt.Stringer:
-		return h.scrubString(v.String())
+		return h.sanitizeString(v.String())
 	case map[string]interface{}:
 		for k, subVal := range v {
-			v[k] = h.scrubValue(subVal)
+			v[k] = h.sanitizeValue(subVal)
 		}
 		return v
 	case []string:
 		for i, s := range v {
-			v[i] = h.scrubString(s)
+			v[i] = h.sanitizeString(s)
 		}
 		return v
 	default:
@@ -236,7 +241,7 @@ func (h *SensitiveDataHook) scrubValue(val interface{}) interface{} {
 	}
 }
 
-func (h *SensitiveDataHook) scrubString(s string) string {
+func (h *SensitiveDataHook) sanitizeString(s string) string {
 	for _, re := range h.Patterns {
 		s = re.ReplaceAllString(s, h.Mask)
 	}

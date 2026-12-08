@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"log/slog"
 	"testing"
 
@@ -201,11 +203,62 @@ func TestSensitiveDataHook(t *testing.T) {
 	newLogEntry := &StructuredLoggerEntry{Logger: apiLogger}
 	ctx := context.WithValue(context.Background(), CtxLoggerKey, newLogEntry)
 
-	// test mbi
-	WriteInfoWithFields(ctx, "test-msg", logrus.Fields{"foo": "1SY2C00AA00"})
-	entry := testLogger.LastEntry()
+	t.Run("redact single mbi", func(t *testing.T) {
+		WriteInfoWithFields(ctx, "test-msg", logrus.Fields{"foo": "1SY2C00AA00"})
+		entry := testLogger.LastEntry()
+		assert.Equal(t, "sensitive value redacted", entry.Data["foo"])
+	})
 
-	assert.Equal(t, "test-msg", entry.Message)
-	assert.Equal(t, "sensitive value redacted", entry.Data["foo"])
+	t.Run("redact long mbi", func(t *testing.T) {
+		WriteInfoWithFields(ctx, "test-msg", logrus.Fields{"foo": "1SY2C00AA00"})
+		entry := testLogger.LastEntry()
+		assert.Equal(t, "sensitive value redacted", entry.Data["foo"])
+	})
+
+	t.Run("redact witherror mbi", func(t *testing.T) {
+		newLogEntry.Logger.WithError(errors.New("extra number at start 1SY2C00AA00"))
+		entry := testLogger.LastEntry()
+		assert.Equal(t, "sensitive value redacted", entry.Data["foo"])
+	})
+
+	t.Run("don't redact hyphen mbi", func(t *testing.T) {
+		WriteInfoWithFields(ctx, "test-msg", logrus.Fields{"foo": "hyphen 1SY2C0-0AA00"})
+		entry := testLogger.LastEntry()
+		assert.Contains(t, entry.Data["foo"], "1SY2C0-0AA00")
+	})
+
+	t.Run("redact mixed case mbi", func(t *testing.T) {
+		WriteInfoWithFields(ctx, "test-msg", logrus.Fields{"foo": "mixed case 1sY2C00aA00"})
+		entry := testLogger.LastEntry()
+		assert.Contains(t, entry.Data["foo"], "sensitive value redacted")
+	})
+
+	t.Run("redact mixed case mbi", func(t *testing.T) {
+		WriteInfoWithFields(ctx, "test-msg", logrus.Fields{"foo": "1SY2C00AA00 1SY2C00AA00"})
+		entry := testLogger.LastEntry()
+		assert.NotContains(t, "1SY2C00AA00", entry.Data["foo"])
+	})
+
+	t.Run("error with mbi", func(t *testing.T) {
+		err := errors.New("failed to write 1SY2C00AA00 to database")
+		newLogEntry.Logger.Error(err)
+		entry := testLogger.LastEntry()
+		assert.Contains(t, entry.Message, "sensitive value redacted")
+	})
+
+	anyStruct := map[string]any{
+		"mbi":          "1SY2C00AA00",
+		"some_num":     142,
+		"bool":         true,
+		"strings_list": []string{"1SY2C00AA00", "foo", "goose"},
+	}
+	t.Run("test map of many types", func(t *testing.T) {
+		newLogEntry.Logger.Error(anyStruct)
+		entry := testLogger.LastEntry()
+		assert.Contains(t, entry.Message, "sensitive value redacted")
+		for _, val := range entry.Data {
+			assert.NotContains(t, fmt.Sprint(val), "1SY2C00AA00")
+		}
+	})
 
 }
