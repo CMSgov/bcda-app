@@ -206,6 +206,6 @@ func TestSensitiveDataHook(t *testing.T) {
 	entry := testLogger.LastEntry()
 
 	assert.Equal(t, "test-msg", entry.Message)
-	assert.Equal(t, "sensitive value found and redacted", entry.Data["foo"])
+	assert.Equal(t, "sensitive value redacted", entry.Data["foo"])
 
 }
