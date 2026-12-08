@@ -13,7 +13,6 @@ import (
 	rt "github.com/CMSgov/bcda-app/bcda/api/request_types"
 	"github.com/CMSgov/bcda-app/bcda/auth"
 	"github.com/CMSgov/bcda-app/bcda/constants"
-	bcdaErrs "github.com/CMSgov/bcda-app/bcda/errors"
 	"github.com/CMSgov/bcda-app/bcda/fhir"
 	responseutils "github.com/CMSgov/bcda-app/bcda/responseutils"
 	responseutilsv2 "github.com/CMSgov/bcda-app/bcda/responseutils/v2"
@@ -204,7 +203,7 @@ func ValidateSharedExportPayload(next http.Handler) http.Handler {
 		var payload rt.SharedExportPayload
 		err = json.NewDecoder(r.Body).Decode(&payload)
 		if err != nil {
-			log.API.Error(&bcdaErrs.UnmarshalError{})
+			log.API.Errorf("invalid JSON payload, err: %s", err.Error())
 			rw.OpOutcome(r.Context(), w, http.StatusBadRequest, responseutils.FormatErr, "invalid JSON payload")
 			return
 		}

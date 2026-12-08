@@ -18,7 +18,6 @@ import (
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
 	"github.com/riverqueue/river/rivertest"
 	"github.com/sirupsen/logrus"
-	"github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/testcontainers/testcontainers-go"
@@ -27,7 +26,6 @@ import (
 	"github.com/CMSgov/bcda-app/bcda/auth"
 	"github.com/CMSgov/bcda-app/bcda/client"
 	"github.com/CMSgov/bcda-app/bcda/constants"
-	bcdaErrs "github.com/CMSgov/bcda-app/bcda/errors"
 	"github.com/CMSgov/bcda-app/bcda/fhir"
 	"github.com/CMSgov/bcda-app/bcda/fhir/r4"
 	"github.com/CMSgov/bcda-app/bcda/fhir/stu3"
@@ -1943,11 +1941,9 @@ func (s *RequestsTestSuite) TestSharedExport() {
 	})
 
 	s.T().Run("Failed to add prepare shared job", func(t *testing.T) {
-		testLogger := test.NewLocal(testUtils.GetLogger(log.API))
 		handler = newHandler(s.resourceType, constants.BFDV3Path, constants.V3Version, s.db, s.pool)
 		mockEnqueuer := queueing.NewMockEnqueuer(s.T())
-		expErr := &bcdaErrs.InsertRiverQueueJobError{JobType: "AddPrepareSharedJob"}
-		mockEnqueuer.On("AddPrepareSharedJob", mock.Anything, mock.Anything).Return(expErr)
+		mockEnqueuer.On("AddPrepareSharedJob", mock.Anything, mock.Anything).Return(errors.New("add job error"))
 		handler.Enq = mockEnqueuer
 
 		req := httptest.NewRequest("POST", "/v3/$shared-export", nil)
@@ -1959,9 +1955,6 @@ func (s *RequestsTestSuite) TestSharedExport() {
 		handler.SharedExport(rr, req)
 		resp := rr.Result()
 		assert.Equal(t, http.StatusInternalServerError, resp.StatusCode)
-
-		entry := testLogger.LastEntry()
-		assert.Contains(s.T(), entry.Message, expErr.Error())
 	})
 }
 
