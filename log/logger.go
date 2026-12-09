@@ -247,12 +247,7 @@ func (h *SensitiveDataHook) sanitizeValue(val interface{}) interface{} {
 		}
 		return sanitized
 	case error:
-		s := v.Error()
-		sanitized := h.sanitizeString(s)
-		if sanitized != s {
-			return sanitized
-		}
-		return val
+		return h.sanitizeString(v.Error())
 	default:
 		return val
 	}
