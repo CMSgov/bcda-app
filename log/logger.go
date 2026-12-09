@@ -23,6 +23,7 @@ var (
 
 	Worker logrus.FieldLogger = defaultFieldLogger("worker")
 	Health logrus.FieldLogger = defaultFieldLogger("health")
+	mbiRex                    = regexp.MustCompile(`[1-9][a-zA-Z][a-zA-Z0-9][0-9]-?[a-zA-Z][a-zA-Z0-9][0-9]-?[a-zA-Z]{2}[0-9]{2}`)
 )
 
 // setup global access to loggers, overwrite default logger
@@ -56,7 +57,7 @@ func newLogger() *logrus.Logger {
 		Mask: "sensitive value redacted",
 		Patterns: []*regexp.Regexp{
 			// mbis
-			regexp.MustCompile(`[1-9][a-zA-Z][a-zA-Z0-9][0-9]-?[a-zA-Z][a-zA-Z0-9][0-9]-?[a-zA-Z]{2}[0-9]{2}`),
+			mbiRex,
 		},
 	}
 
@@ -76,14 +77,9 @@ func defaultFieldLogger(logType string) logrus.FieldLogger {
 		Mask: "sensitive value redacted",
 		Patterns: []*regexp.Regexp{
 			// mbis
-			regexp.MustCompile(`[1-9][a-zA-Z][a-zA-Z0-9][0-9]-?[a-zA-Z][a-zA-Z0-9][0-9]-?[a-zA-Z]{2}[0-9]{2}`),
+			mbiRex,
 		},
 	}
-
-	//	We can make this regex a bit cleaner. We don't need quantifiers if we want to match exactly once.
-
-	// [1-9]{1}[a-zA-Z]{1} will be the same as [1-9][a-zA-Z]
-	// [0-9]{1}[0-9]{1} is simply [0-9]{2} (like we are doing with [A-Z]{2})
 
 	logger.AddHook(hook)
 	logger.SetReportCaller(true)
@@ -223,19 +219,40 @@ func (h *SensitiveDataHook) Fire(entry *logrus.Entry) error {
 func (h *SensitiveDataHook) sanitizeValue(val interface{}) interface{} {
 	switch v := val.(type) {
 	case string:
-		return h.sanitizeString(v)
+		c := v
+		return h.sanitizeString(c)
 	case fmt.Stringer:
-		return h.sanitizeString(v.String())
+		s := v.String()
+		sanitized := h.sanitizeString(s)
+		if sanitized != s {
+			return sanitized
+		}
+		return val
 	case map[string]interface{}:
+		if v == nil {
+			return v
+		}
+		sanitized := make(map[string]interface{}, len(v))
 		for k, subVal := range v {
-			v[k] = h.sanitizeValue(subVal)
+			sanitized[k] = h.sanitizeValue(subVal)
 		}
-		return v
+		return sanitized
 	case []string:
-		for i, s := range v {
-			v[i] = h.sanitizeString(s)
+		if v == nil {
+			return v
 		}
-		return v
+		sanitized := make([]string, len(v))
+		for i, s := range v {
+			sanitized[i] = h.sanitizeString(s)
+		}
+		return sanitized
+	case error:
+		s := v.Error()
+		sanitized := h.sanitizeString(s)
+		if sanitized != s {
+			return sanitized
+		}
+		return val
 	default:
 		return val
 	}

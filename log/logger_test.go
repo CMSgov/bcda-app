@@ -210,33 +210,33 @@ func TestSensitiveDataHook(t *testing.T) {
 	})
 
 	t.Run("redact long mbi", func(t *testing.T) {
-		WriteInfoWithFields(ctx, "test-msg", logrus.Fields{"foo": "1SY2C00AA00"})
+		WriteInfoWithFields(ctx, "test-msg", logrus.Fields{"test long": "1SY2C00AA00"})
 		entry := testLogger.LastEntry()
-		assert.Equal(t, "sensitive value redacted", entry.Data["foo"])
+		assert.Equal(t, "sensitive value redacted", entry.Data["test long"])
 	})
 
 	t.Run("redact witherror mbi", func(t *testing.T) {
-		newLogEntry.Logger.WithError(errors.New("extra number at start 1SY2C00AA00"))
+		WriteErrorWithFields(ctx, "test-msg", logrus.Fields{"test err": errors.New("an error message: 1SY2C00AA00")})
 		entry := testLogger.LastEntry()
-		assert.Equal(t, "sensitive value redacted", entry.Data["foo"])
+		assert.Contains(t, entry.Data["test err"], "sensitive value redacted")
 	})
 
 	t.Run("don't redact hyphen mbi", func(t *testing.T) {
-		WriteInfoWithFields(ctx, "test-msg", logrus.Fields{"foo": "hyphen 1SY2C0-0AA00"})
+		WriteInfoWithFields(ctx, "test-msg", logrus.Fields{"hyphen": "hyphen 1SY2C0-0AA00"})
 		entry := testLogger.LastEntry()
-		assert.Contains(t, entry.Data["foo"], "1SY2C0-0AA00")
+		assert.Contains(t, entry.Data["hyphen"], "1SY2C0-0AA00")
 	})
 
 	t.Run("redact mixed case mbi", func(t *testing.T) {
-		WriteInfoWithFields(ctx, "test-msg", logrus.Fields{"foo": "mixed case 1sY2C00aA00"})
+		WriteInfoWithFields(ctx, "test-msg", logrus.Fields{"mixed case": "mixed case 1sY2C00aA00"})
 		entry := testLogger.LastEntry()
-		assert.Contains(t, entry.Data["foo"], "sensitive value redacted")
+		assert.Contains(t, entry.Data["mixed case"], "sensitive value redacted")
 	})
 
 	t.Run("redact mixed case mbi", func(t *testing.T) {
-		WriteInfoWithFields(ctx, "test-msg", logrus.Fields{"foo": "1SY2C00AA00 1SY2C00AA00"})
+		WriteInfoWithFields(ctx, "test-msg", logrus.Fields{"dupe": "1SY2C00AA00 1SY2C00AA00"})
 		entry := testLogger.LastEntry()
-		assert.NotContains(t, "1SY2C00AA00", entry.Data["foo"])
+		assert.NotContains(t, "1SY2C00AA00", entry.Data["dupe"])
 	})
 
 	t.Run("error with mbi", func(t *testing.T) {
