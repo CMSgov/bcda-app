@@ -101,6 +101,12 @@ aco_config:
       data:
         - 'adjudicated'
         - 'partially-adjudicated'
+    - model: 'DPC'
+      shared_export: true
+      name_pattern: '^DPC-\d+$'
+      data:
+        - 'adjudicated'
+        - 'partially-adjudicated'
     - model: 'LEAD'
       name_pattern: '^L\d{4}$'
       performance_year_transition: '01/01'
