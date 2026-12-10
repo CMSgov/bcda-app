@@ -20,10 +20,9 @@ import (
 	"github.com/stretchr/testify/suite"
 )
 
-// TODO: BCDA-10508
+// TODO:
 // - need to be able to run this from makefile
-// - local configs (env vars, docker env vars, vs test settings, multiple local dbs) need
-// to be resolved to add this.
+// - local configs (env vars, docker env vars, vs test settings, multiple local dbs) need to be resolved to add this
 // - these run with vscode go test vars (database_url needs to point to containers) and if local.env has the endpoint enabled
 
 var environment string
@@ -46,7 +45,7 @@ type SharedBackendSmokeTests struct {
 	nonSharedAccessACO clientCredentials
 }
 
-// TODO: BCDA-10508 temporary only run in dev and test
+// TODO: temporarily only run in dev and test
 func TestSmokeTestsSuite(t *testing.T) {
 	environment = utils.FromEnv("DEPLOYMENT_TARGET", "dev")
 	if environment == "dev" || environment == "test" {
@@ -92,7 +91,7 @@ func (s *SharedBackendSmokeTests) TestPostToken() {
 func (s *SharedBackendSmokeTests) TestPostSharedExport_SharedPartner() {
 	e := request_types.SharedExportPayload{
 		SourceQuery: "https://dpc.cms.gov/api/v3/Group/XYZ-ABC/$export",
-		System:      "DPC-1",
+		System:      "DPC-smoke-test",
 		TrackingID:  "test-tracking-id",
 		Queries: []request_types.SharedExportQuery{
 			{
@@ -130,8 +129,8 @@ func (s *SharedBackendSmokeTests) TestPostSharedExport_SharedPartner() {
 	require.NoError(s.T(), err)
 	require.Contains(s.T(), []int{200, 202}, r.StatusCode, "job failed to complete successfully")
 
-	//TODO: BCDA-10498 - unable to poll for jobs local (BFD request fails)
-	//poll the status endpoint for ~15 seconds to allow job to be processed
+	// TODO: unable to poll for jobs locally (BFD request fails)
+	// poll the status endpoint for ~15 seconds to allow job to be processed
 	if environment != "local" && r.StatusCode == 202 {
 		start := time.Now()
 		for time.Since(start) < 15*time.Second {
@@ -165,7 +164,7 @@ func (s *SharedBackendSmokeTests) TestPostSharedExport_NotSharedPartner() {
 func (s *SharedBackendSmokeTests) TestPostSharedExport_InvalidBody() {
 	e := request_types.SharedExportPayload{
 		SourceQuery: "https://dpc.cms.gov/api/v3/Group/XYZ-ABC/$export",
-		System:      "DPC-1",
+		System:      "DPC-smoke-test",
 		TrackingID:  "test-tracking-id",
 		Queries: []request_types.SharedExportQuery{
 			{

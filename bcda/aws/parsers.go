@@ -10,7 +10,6 @@ import (
 	log "github.com/sirupsen/logrus"
 )
 
-// TODO: Iterate over records
 func ParseSQSEvent(event events.SQSEvent) (*events.S3Event, error) {
 	var snsEntity events.SNSEntity
 	err := json.Unmarshal([]byte(event.Records[0].Body), &snsEntity)

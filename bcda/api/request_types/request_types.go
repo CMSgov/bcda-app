@@ -11,22 +11,21 @@ import (
 type RequestParameters struct {
 	Since         time.Time
 	ResourceTypes []string
-	Version       string // e.g. v1, v2
+	Version       string
 	RequestURL    string
 	TypeFilter    fhir.TypeFilterSubquery
 }
 
 // used by Shared Export POST requests
-// TODO: (BCDA-10505) add body validation
 type SharedExportPayload struct {
 	Queries     []SharedExportQuery `json:"queries"`
-	SourceQuery string              `json:"source_query"` // TODO: we don't parse/use this
+	SourceQuery string              `json:"source_query"`
 	System      string              `json:"system"`
 	TrackingID  string              `json:"tracking_id"`
 }
 
 type SharedExportQuery struct {
-	Filters       []SharedExportFilter `json:"filters,omitempty"`
+	Filters       []SharedExportFilter `json:"filters"`
 	Headers       map[string]string    `json:"headers,omitempty"`
 	MBIs          []string             `json:"mbis"`
 	ResourceTypes []string             `json:"resource_types"`

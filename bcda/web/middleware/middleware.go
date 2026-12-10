@@ -76,7 +76,7 @@ func ACOEnabled(cfg *service.Config) func(next http.Handler) http.Handler {
 				return
 			}
 
-			if cfg.IsACODisabled(ad.CMSID) {
+			if !cfg.IsSupportedACO(ad.CMSID) {
 				ctx, _ := log.WriteWarnWithFields(
 					r.Context(),
 					fmt.Sprintf("%s: Failed to complete request, CMSID %s is not enabled", responseutils.UnauthorizedErr, ad.CMSID),
