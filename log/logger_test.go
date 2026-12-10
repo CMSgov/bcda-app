@@ -18,6 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// this is a synth MBI
 var m = "1SY2C00AA00"
 
 func TestLoggers_ToSTDOut(t *testing.T) {
@@ -209,16 +210,21 @@ func newTestLogger(f logrus.Formatter) (*logrus.Logger, *bytes.Buffer) {
 
 func TestFormatterWrapper_Loggers(t *testing.T) {
 	f := NewFormatterWrapper(&logrus.JSONFormatter{}, constants.SensitiveValueRedacted, mbiRex)
-	var l *logrus.Logger
+	var dl *logrus.Logger
 
 	switch v := defaultFieldLogger("").(type) {
 	case *logrus.Logger:
-		l = v
+		dl = v
 	case *logrus.Entry:
-		l = v.Logger
+		dl = v.Logger
 	default:
-		l = logrus.StandardLogger()
+		dl = logrus.StandardLogger()
 	}
+
+	dl.SetFormatter(f)
+
+	l := newLogger()
+	l.SetFormatter(f)
 
 	var buf bytes.Buffer
 	tests := []struct {
@@ -229,20 +235,19 @@ func TestFormatterWrapper_Loggers(t *testing.T) {
 		msg       string
 		sanitized bool
 	}{
-		{"newLogger test", newLogger(), &buf, logrus.Fields{"newlogger data field": m}, "info", true},
-		{"newLogger no sensitive data", newLogger(), &buf, logrus.Fields{"newlogger data field": "1SY2C-00AA00"}, "info", false},
-		{"newLogger mbi in msg field", newLogger(), &buf, logrus.Fields{"newlogger data field": "non sensitive data"}, m, true},
-		{"newLogger mbi in msg and data field", newLogger(), &buf, logrus.Fields{"newlogger data field": m}, m, true},
-		{"defaultLogger test", l, &buf, logrus.Fields{"default data field": m}, "", true},
-		{"defaultLogger no sensitive data", l, &buf, logrus.Fields{"default data field": "1SY2C-00AA00"}, "info", false},
-		{"defaultLogger mbi in msg field", l, &buf, logrus.Fields{"default data field": "non sensitive data"}, m, true},
-		{"defaultLogger mbi in msg and data field", l, &buf, logrus.Fields{"default data field": m}, m, true},
+		{"newLogger test", l, &buf, logrus.Fields{"newlogger data field": m}, "info", true},
+		{"newLogger no sensitive data", l, &buf, logrus.Fields{"newlogger data field": "1SY2C-00AA00"}, "info", false},
+		{"newLogger mbi in msg field", l, &buf, logrus.Fields{"newlogger data field": "non sensitive data"}, m, true},
+		{"newLogger mbi in msg and data field", l, &buf, logrus.Fields{"newlogger data field": m}, m, true},
+		{"defaultLogger test", dl, &buf, logrus.Fields{"default data field": m}, "", true},
+		{"defaultLogger no sensitive data", dl, &buf, logrus.Fields{"default data field": "1SY2C-00AA00"}, "info", false},
+		{"defaultLogger mbi in msg field", dl, &buf, logrus.Fields{"default data field": "non sensitive data"}, m, true},
+		{"defaultLogger mbi in msg and data field", dl, &buf, logrus.Fields{"default data field": m}, m, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			buf.Reset()
 			tt.logger.SetOutput(&buf)
-			tt.logger.SetFormatter(f)
 			tt.logger.WithFields(tt.fields).Info(tt.msg)
 
 			v := json.Valid(buf.Bytes())
