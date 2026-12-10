@@ -1,4 +1,4 @@
-FROM arm64v8/golang:1.27.3-alpine3.24 AS builder
+FROM arm64v8/golang:1.27.5-alpine3.25 AS builder
 
 ENV GOOS=linux
 ENV GOARCH=arm64
@@ -18,9 +18,9 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     cat tools.go | awk '/[\/\/] bcda/{flag=1; next} /[\/\/] end/{flag=0} flag' \
     | awk -F '"' '{print $2}' | xargs -tI % go get %
 
-# orchestrion v1.14.0
+# orchestrion v1.15.0
 RUN --mount=type=cache,target=/go/pkg/mod \
-    go install github.com/DataDog/orchestrion@e487e3a9d7f1e32fccd6f34b291d39e9183b0200
+    go install github.com/DataDog/orchestrion@e4096f5bd7fbab7cc7b73095087584e6fa959585
 
 COPY . .
 WORKDIR /go/src/github.com/CMSgov/bcda-app/bcdaworker
@@ -30,7 +30,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
         -ldflags "-X github.com/CMSgov/bcda-app/bcda/constants.Version=${RELEASE_VERSION}" "$GO_FLAGS"
 
 # ------------------------------------------------------------------------
-FROM arm64v8/golang:1.27.3-alpine3.24
+FROM arm64v8/golang:1.27.5-alpine3.25
 
 RUN addgroup -S -g 1200 bcda && adduser -S -G bcda -u 1100 bcda && \
     apk update upgrade --no-cache && \
