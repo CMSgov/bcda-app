@@ -192,34 +192,34 @@ This prevents sensitive values from being written to logs. NewFormatterWrapper(.
 check for sensitive values.
 */
 type FormatterWrapper struct {
-	DefaultFormatter logrus.Formatter
-	Patterns         []*regexp.Regexp
-	Replacement      []byte
+	defaultFormatter logrus.Formatter
+	patterns         []*regexp.Regexp
+	replacement      []byte
 }
 
 func NewFormatterWrapper(formatter logrus.Formatter, replacement string, patterns ...*regexp.Regexp) *FormatterWrapper {
 	if formatter == nil {
-		formatter = &logrus.TextFormatter{}
+		formatter = &logrus.JSONFormatter{}
 	}
 	if replacement == "" {
 		replacement = constants.SensitiveValueRedacted
 	}
 	return &FormatterWrapper{
-		DefaultFormatter: formatter,
-		Patterns:         patterns,
-		Replacement:      []byte(replacement),
+		defaultFormatter: formatter,
+		patterns:         patterns,
+		replacement:      []byte(replacement),
 	}
 }
 
 func (f *FormatterWrapper) Format(entry *logrus.Entry) ([]byte, error) {
-	out, err := f.DefaultFormatter.Format(entry)
+	out, err := f.defaultFormatter.Format(entry)
 	if err != nil {
 		return nil, err
 	}
 
 	scrubbed := append([]byte(nil), out...)
-	for _, p := range f.Patterns {
-		scrubbed = p.ReplaceAll(scrubbed, f.Replacement)
+	for _, p := range f.patterns {
+		scrubbed = p.ReplaceAll(scrubbed, f.replacement)
 	}
 	return scrubbed, nil
 }
