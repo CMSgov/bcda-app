@@ -819,7 +819,6 @@ func (h *Handler) bulkRequest(w http.ResponseWriter, r *http.Request, reqType co
 	w.WriteHeader(http.StatusAccepted)
 }
 
-// TODO: (BCDA-10498) this is request validation, should be in middleware (move)
 func (h *Handler) getResourceTypes(parameters rt.RequestParameters, cmsID string) []string {
 	resourceTypes := parameters.ResourceTypes
 	// If caller does not supply resource types, we default to all supported resource types for the specific ACO
@@ -838,7 +837,6 @@ func (h *Handler) getResourceTypes(parameters rt.RequestParameters, cmsID string
 	return resourceTypes
 }
 
-// TODO: (BCDA-10498) this is request validation, should be in middleware (move)
 func (h *Handler) validateResources(resourceTypes []string, cmsID string) error {
 	for _, resourceType := range resourceTypes {
 		dataType, ok := h.supportedDataTypes[resourceType]
@@ -978,10 +976,6 @@ func (h *Handler) SharedExport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// TODO: (BCDA-10498) add validation for resource types, similar to bulk request
-	// (validateResources, getResourceTypes) should be moved to middleware,
-	// since they are handlers and part of request validation
-
 	scheme := "http"
 	if servicemux.IsHTTPS(r) {
 		scheme = "https"
@@ -1012,7 +1006,7 @@ func (h *Handler) SharedExport(w http.ResponseWriter, r *http.Request) {
 		CMSID:            ad.CMSID,
 		CreationTime:     time.Now(),
 		Job:              newJob,
-		RequestingSystem: strings.ToLower(queries[0].System), // TODO: BCDA-10567 - we are using the first query here, is that always the case?
+		RequestingSystem: strings.ToLower(queries[0].System),
 		Queries:          queries,
 		TransactionID:    ctx.Value(m.CtxTransactionKey).(string),
 	}

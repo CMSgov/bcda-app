@@ -59,13 +59,13 @@ var adjQuery = request_types.SharedExportQueryData{
 }
 var partAdjQuery = request_types.SharedExportQueryData{
 	MBIs:          mbis,
-	ResourceTypes: []string{"Claim"},
+	ResourceTypes: []string{"ExplanationOfBenefit"},
 	SourceQuery:   "https://test.test.cms.gov/v3/Patient&params=test",
 	System:        "test-system",
 	Filters:       []request_types.SharedExportFilter{},
 	Since:         time.Date(2023, 8, 1, 8, 0, 0, 0, time.FixedZone("EST", -5*60*60)),
 	TypeFilter: fhir.TypeFilterSubquery{
-		ResourceType: "Claim",
+		ResourceType: "ExplanationOfBenefit",
 		QueryParameters: []fhir.TypeFilterSubqueryParam{
 			{
 				Name:  "service-date",
@@ -254,7 +254,6 @@ func (s *PrepareSharedWorkerTestSuite) TestPrepareSharedExportJobs() {
 	assert.Equal(s.T(), "Patient", resultSubjobs[0].ResourceType)
 	assert.Equal(s.T(), "Patient", resultSubjobs[0].TypeFilter.ResourceType)
 	assert.Equal(s.T(), constants.BFDV3Path, resultSubjobs[0].BBBasePath)
-	assert.Equal(s.T(), "adjudicated", resultSubjobs[0].DataType)
 	assert.Equal(s.T(), "gt2026-08-01T08:00:00-05:00", resultSubjobs[0].Since)
 	require.Len(s.T(), resultSubjobs[0].TypeFilter.QueryParameters, 2)
 	assert.Equal(s.T(), "service-date", resultSubjobs[0].TypeFilter.QueryParameters[0].Name)
@@ -262,7 +261,7 @@ func (s *PrepareSharedWorkerTestSuite) TestPrepareSharedExportJobs() {
 	assert.Equal(s.T(), "_tag", resultSubjobs[0].TypeFilter.QueryParameters[1].Name)
 	assert.Equal(s.T(), "https://bluebutton.cms.gov/fhir/CodeSystem/System-Type|SharedSystem", resultSubjobs[0].TypeFilter.QueryParameters[1].Value)
 	assert.Equal(s.T(), transactionUUID, resultSubjobs[0].TransactionID)
-	assert.WithinDuration(s.T(), now, resultSubjobs[0].TransactionTime, time.Second*5)
+	assert.Equal(s.T(), now, resultSubjobs[0].TransactionTime)
 
 	// match second subjob data
 	assert.Equal(s.T(), aco.UUID.String(), resultSubjobs[1].ACOID)
@@ -272,10 +271,9 @@ func (s *PrepareSharedWorkerTestSuite) TestPrepareSharedExportJobs() {
 	for _, mbi := range mbis {
 		assert.Contains(s.T(), resultSubjobs[1].BeneficiaryIDs, mbi)
 	}
-	assert.Equal(s.T(), "Claim", resultSubjobs[1].ResourceType)
-	assert.Equal(s.T(), "Claim", resultSubjobs[1].TypeFilter.ResourceType)
+	assert.Equal(s.T(), "ExplanationOfBenefit", resultSubjobs[1].ResourceType)
+	assert.Equal(s.T(), "ExplanationOfBenefit", resultSubjobs[1].TypeFilter.ResourceType)
 	assert.Equal(s.T(), constants.BFDV3Path, resultSubjobs[1].BBBasePath)
-	assert.Equal(s.T(), "partially-adjudicated", resultSubjobs[1].DataType)
 	assert.Equal(s.T(), "gt2023-08-01T08:00:00-05:00", resultSubjobs[1].Since)
 	require.Len(s.T(), resultSubjobs[1].TypeFilter.QueryParameters, 2)
 	assert.Equal(s.T(), "service-date", resultSubjobs[1].TypeFilter.QueryParameters[0].Name)
@@ -293,7 +291,7 @@ func (s *PrepareSharedWorkerTestSuite) TestPrepareSharedExportJobs() {
 	}
 	assert.Equal(s.T(), dbresult.Status, models.JobStatusPending)
 	assert.Equal(s.T(), dbresult.JobCount, 2)
-	assert.Equal(s.T(), dbresult.BenesAttributedToACO, len(mbis)*2)
+	assert.Equal(s.T(), dbresult.BenesAttributedToACO, len(mbis))
 }
 
 func (s *PrepareSharedWorkerTestSuite) TestChunkIntoSubJobs() {
@@ -331,7 +329,6 @@ func (s *PrepareSharedWorkerTestSuite) TestChunkIntoSubJobs() {
 	assert.Equal(s.T(), "Patient", resultSubjobs[0].ResourceType)
 	assert.Equal(s.T(), "Patient", resultSubjobs[0].TypeFilter.ResourceType)
 	assert.Equal(s.T(), constants.BFDV3Path, resultSubjobs[0].BBBasePath)
-	assert.Equal(s.T(), "adjudicated", resultSubjobs[0].DataType)
 	assert.Equal(s.T(), "gt2026-08-01T08:00:00-05:00", resultSubjobs[0].Since)
 	require.Len(s.T(), resultSubjobs[0].TypeFilter.QueryParameters, 2)
 	assert.Equal(s.T(), "service-date", resultSubjobs[0].TypeFilter.QueryParameters[0].Name)
@@ -349,10 +346,9 @@ func (s *PrepareSharedWorkerTestSuite) TestChunkIntoSubJobs() {
 	for _, mbi := range mbis {
 		assert.Contains(s.T(), resultSubjobs[1].BeneficiaryIDs, mbi)
 	}
-	assert.Equal(s.T(), "Claim", resultSubjobs[1].ResourceType)
-	assert.Equal(s.T(), "Claim", resultSubjobs[1].TypeFilter.ResourceType)
+	assert.Equal(s.T(), "ExplanationOfBenefit", resultSubjobs[1].ResourceType)
+	assert.Equal(s.T(), "ExplanationOfBenefit", resultSubjobs[1].TypeFilter.ResourceType)
 	assert.Equal(s.T(), constants.BFDV3Path, resultSubjobs[1].BBBasePath)
-	assert.Equal(s.T(), "partially-adjudicated", resultSubjobs[1].DataType)
 	assert.Equal(s.T(), "gt2023-08-01T08:00:00-05:00", resultSubjobs[1].Since)
 	require.Len(s.T(), resultSubjobs[1].TypeFilter.QueryParameters, 2)
 	assert.Equal(s.T(), "service-date", resultSubjobs[1].TypeFilter.QueryParameters[0].Name)
@@ -360,7 +356,7 @@ func (s *PrepareSharedWorkerTestSuite) TestChunkIntoSubJobs() {
 	assert.Equal(s.T(), "_tag", resultSubjobs[1].TypeFilter.QueryParameters[1].Name)
 	assert.Equal(s.T(), "https://bluebutton.cms.gov/fhir/CodeSystem/System-Type|NationalClaimsHistory", resultSubjobs[1].TypeFilter.QueryParameters[1].Value)
 	assert.Equal(s.T(), transactionUUID, resultSubjobs[1].TransactionID)
-	assert.Equal(s.T(), now, resultSubjobs[1].TransactionTime)
+	assert.Equal(s.T(), txTime, resultSubjobs[1].TransactionTime)
 }
 
 func (s *PrepareSharedWorkerTestSuite) TestGetBundleLastUpdated() {
@@ -369,8 +365,9 @@ func (s *PrepareSharedWorkerTestSuite) TestGetBundleLastUpdated() {
 	worker := &PrepareSharedJobWorker{repo: s.r, fhirClient: c, pool: s.pool}
 
 	jobArgs := worker_types.PrepareSharedJobArgs{
-		BFDPath: constants.BFDV3Path,
-		Queries: []request_types.SharedExportQueryData{adjQuery, partAdjQuery},
+		BFDPath:      constants.BFDV3Path,
+		CreationTime: time.Now(),
+		Queries:      []request_types.SharedExportQueryData{adjQuery, partAdjQuery},
 	}
 
 	resultTime, err := worker.getBundleLastUpdated(jobArgs)

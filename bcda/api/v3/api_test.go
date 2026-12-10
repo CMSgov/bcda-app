@@ -163,11 +163,6 @@ func (s *APITestSuite) TestJobStatusNotComplete() {
 	}
 }
 
-// TODO: V3
-// Some of the JobStatus tests seem to rely on existing non-cleaned up state.
-// They are failing when run as part of the whole unit-test suite however succeed when run independently.
-// These tests also cause failures in api/v2 tests when run as part of the whole suite.
-
 // https://stackoverflow.com/questions/34585957/postgresql-9-3-how-to-insert-upper-case-uuid-into-table
 func (s *APITestSuite) TestJobStatusCompleted() {
 	j := models.Job{

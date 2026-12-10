@@ -684,7 +684,7 @@ func (s *MiddlewareTestSuite) TestValidateShared() {
 			"queries": [
 				{
 					"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
-					"resource_types": ["Patient"],
+					"resource_types": ["ExplanationOfBenefit"],
 					"headers": {
 						"Content-Type": "application/json"
 					},
@@ -713,7 +713,7 @@ func (s *MiddlewareTestSuite) TestValidateShared() {
 				},
 				{
 					"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
-					"resource_types": ["Claim", "ClaimResponse"],
+					"resource_types": ["Patient"],
 					"filters": [
 						{
 							"name": "_since",
@@ -737,7 +737,7 @@ func (s *MiddlewareTestSuite) TestValidateShared() {
 		assert.Equal(s.T(), "test-system", queries[0].System)
 		assert.Equal(s.T(), "test-tracking-id", queries[0].TrackingID)
 		assert.Equal(s.T(), []string{"1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"}, queries[0].MBIs)
-		assert.Equal(s.T(), []string{"Patient"}, queries[0].ResourceTypes)
+		assert.Equal(s.T(), []string{"ExplanationOfBenefit"}, queries[0].ResourceTypes)
 		assert.Equal(s.T(), map[string]string{"Content-Type": "application/json"}, queries[0].Headers)
 		assert.Equal(s.T(), time.Date(2026, 8, 1, 8, 0, 0, 0, time.FixedZone("", -5*60*60)).UTC(), queries[0].Since.UTC())
 		assert.Equal(s.T(), "ExplanationOfBenefit", queries[0].TypeFilter.ResourceType)
@@ -748,7 +748,7 @@ func (s *MiddlewareTestSuite) TestValidateShared() {
 		assert.Equal(s.T(), "https://bluebutton.cms.gov/fhir/CodeSystem/Final-Action|FinalAction", queries[0].TypeFilter.QueryParameters[1].Value)
 
 		assert.Equal(s.T(), []string{"1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"}, queries[1].MBIs)
-		assert.Equal(s.T(), []string{"Claim", "ClaimResponse"}, queries[1].ResourceTypes)
+		assert.Equal(s.T(), []string{"Patient"}, queries[1].ResourceTypes)
 		assert.Equal(s.T(), time.Date(2023, 8, 1, 8, 0, 0, 0, time.FixedZone("", -5*60*60)).UTC(), queries[1].Since.UTC())
 	})
 
@@ -769,7 +769,7 @@ func (s *MiddlewareTestSuite) TestValidateShared_OnlyRequiredFields() {
 			"queries": [
 				{
 					"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
-					"resource_types": ["Claim", "ClaimResponse"],
+					"resource_types": ["Patient"],
 					"filters": [
 						{
 							"name": "_since",
@@ -792,7 +792,7 @@ func (s *MiddlewareTestSuite) TestValidateShared_OnlyRequiredFields() {
 		assert.Equal(s.T(), "test-system", queries[0].System)
 		assert.Equal(s.T(), "test-tracking-id", queries[0].TrackingID)
 		assert.Equal(s.T(), []string{"1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"}, queries[0].MBIs)
-		assert.Equal(s.T(), []string{"Claim", "ClaimResponse"}, queries[0].ResourceTypes)
+		assert.Equal(s.T(), []string{"Patient"}, queries[0].ResourceTypes)
 		assert.Equal(s.T(), time.Date(2023, 8, 1, 8, 0, 0, 0, time.FixedZone("", -5*60*60)).UTC(), queries[0].Since.UTC())
 	})
 
@@ -846,7 +846,7 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 				"queries": [
 					{
 						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
-						"resource_types": ["Patient"],
+						"resource_types": ["ExplanationOfBenefit"],
 						"filters": [
 							{
 								"name": "_since",
@@ -870,7 +870,7 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 						]
 					},
 					{
-						"resource_types": ["Claim", "ClaimResponse"],
+						"resource_types": ["Patient"],
 						"filters": [
 							{
 								"name": "_since",
@@ -887,7 +887,7 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 				"queries": [
 					{
 						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
-						"resource_types": ["Patient"],
+						"resource_types": ["ExplanationOfBenefit"],
 						"filters": [
 							{
 								"name": "_since",
@@ -911,7 +911,7 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 						]
 					},
 					{
-						"resource_types": ["Claim", "ClaimResponse"],
+						"resource_types": ["Patient"],
 						"filters": [
 							{
 								"name": "_since",
@@ -929,7 +929,7 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 				"queries": [
 					{
 						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
-						"resource_types": ["Patient"],
+						"resource_types": ["ExplanationOfBenefit"],
 						"filters": [
 							{
 								"name": "_since",
@@ -953,7 +953,7 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 						]
 					},
 					{
-						"resource_types": ["Claim", "ClaimResponse"],
+						"resource_types": ["Patient"],
 						"filters": [
 							{
 								"name": "_since",
@@ -971,7 +971,7 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 				"queries": [
 					{
 						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
-						"resource_types": ["Patient"],
+						"resource_types": ["ExplanationOfBenefit"],
 						"filters": [
 							{
 								"name": "_since",
@@ -995,7 +995,7 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 						]
 					},
 					{
-						"resource_types": ["Claim", "ClaimResponse"],
+						"resource_types": ["Patient"],
 						"filters": [
 							{
 								"name": "_since",
@@ -1014,7 +1014,7 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 				"queries": [
 					{
 						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
-						"resource_types": ["Patient"],
+						"resource_types": ["ExplanationOfBenefit"],
 						"filters": [
 							{
 								"name": "_since",
@@ -1038,7 +1038,7 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 						]
 					},
 					{
-						"resource_types": ["Claim", "ClaimResponse"],
+						"resource_types": ["Patient"],
 						"filters": [
 							{
 								"name": "_since",
@@ -1051,13 +1051,13 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 		}, {
 			"missing resource_types",
 			`{
+				"source_query": "https://test.test.cms.gov/v3/Patient&params=test",
 				"system": "test-system",
 				"tracking_id": "test-tracking-id",
 				"queries": [
 					{
 						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
-						"resource_types": ["Patient"],
-						"source_query": "https://test.test.cms.gov/v3/Patient&params=test",
+						"resource_types": ["ExplanationOfBenefit"],
 						"filters": [
 							{
 								"name": "_since",
@@ -1082,7 +1082,6 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 					},
 					{
 						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
-						"source_query": "https://test.test.cms.gov/v3/Patient&params=test",
 						"filters": [
 							{
 								"name": "_since",
@@ -1095,13 +1094,13 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 		}, {
 			"invalid resource_types",
 			`{
+				"source_query": "https://test.test.cms.gov/v3/Patient&params=test",
 				"system": "test-system",
 				"tracking_id": "test-tracking-id",
 				"queries": [
 					{
 						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
-						"resource_types": ["Patient"],
-						"source_query": "https://test.test.cms.gov/v3/Patient&params=test",
+						"resource_types": ["ExplanationOfBenefit"],
 						"filters": [
 							{
 								"name": "_since",
@@ -1126,7 +1125,51 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 					},
 					{
 						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
-						"resource_types": ["Patient", "InvalidResourceType"],
+						"resource_types": ["Claim", "ClaimResponse"],
+						"filters": [
+							{
+								"name": "_since",
+								"value": "2023-08-01T08:00:00-05:00"
+							}
+						]
+					}
+				]
+			}`,
+		}, {
+			"unknown resource_types",
+			`{
+				"source_query": "https://test.test.cms.gov/v3/Patient&params=test",	
+				"system": "test-system",
+				"tracking_id": "test-tracking-id",
+				"queries": [
+					{
+						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
+						"resource_types": ["ExplanationOfBenefit"],
+						"filters": [
+							{
+								"name": "_since",
+								"value": "2026-08-01T08:00:00-05:00"
+							}, {
+								"name": "_typeFilter",
+								"value": {
+									"resource_type": "ExplanationOfBenefit",
+									"query_parameters": [
+										{
+											"name": "service-date",
+											"value": "lt2021-02-15"
+										},
+										{
+											"name": "_tag",
+											"value": "https://bluebutton.cms.gov/fhir/CodeSystem/Final-Action|FinalAction"
+										}
+									]
+								}
+							}
+						]
+					},
+					{
+						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
+						"resource_types": ["InvalidResourceType"],
 						"filters": [
 							{
 								"name": "_since",
@@ -1145,7 +1188,7 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 				"queries": [
 					{
 						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
-						"resource_types": ["Patient"],
+						"resource_types": ["ExplanationOfBenefit"],
 						"filters": [
 							{
 								"name": "_since",
@@ -1170,7 +1213,7 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 					},
 					{
 						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
-						"resource_types": ["Claim", "ClaimResponse"],
+						"resource_types": ["Patient"],
 						"filters": []
 					}
 				]
@@ -1184,7 +1227,7 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 				"queries": [
 					{
 						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
-						"resource_types": ["Patient"],
+						"resource_types": ["ExplanationOfBenefit"],
 						"filters": [
 							{
 								"name": "_since",
@@ -1209,11 +1252,59 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 					},
 					{
 						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
-						"resource_types": ["Claim", "ClaimResponse"],
+						"resource_types": ["Patient"],
 						"filters": [
 							{
 								"name": "_since",
 								"value": "bad-date-time"
+							}
+						]
+					}
+				]
+			}`,
+		}, {
+			"multiple _since params passed in",
+			`{
+				"source_query": "https://test.test.cms.gov/v3/Patient&params=test",
+				"system": "test-system",
+				"tracking_id": "test-tracking-id",
+				"queries": [
+					{
+						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
+						"resource_types": ["ExplanationOfBenefit"],
+						"filters": [
+							{
+								"name": "_since",
+								"value": "2023-08-01T08:00:00-05:00"
+							}, {
+								"name": "_typeFilter",
+								"value": {
+									"resource_type": "ExplanationOfBenefit",
+									"query_parameters": [
+										{
+											"name": "service-date",
+											"value": "lt2021-02-15"
+										},
+										{
+											"name": "_tag",
+											"value": "https://bluebutton.cms.gov/fhir/CodeSystem/Final-Action|FinalAction"
+										}
+									]
+								}
+							}
+						]
+					},
+					{
+						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
+						"resource_types": ["Patient"],
+						"filters": [
+							{
+								"name": "_since",
+								"value": "2023-08-01T08:00:00-05:00"
+							},
+							{
+								"name": "_since",
+								"value": "2025-08-01T08:00:00-05:00"
 							}
 						]
 					}
@@ -1228,7 +1319,7 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 				"queries": [
 					{
 						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
-						"resource_types": ["Patient"],
+						"resource_types": ["ExplanationOfBenefit"],
 						"filters": [
 							{
 								"name": "_since",
@@ -1253,7 +1344,7 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 					},
 					{
 						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
-						"resource_types": ["Claim", "ClaimResponse"],
+						"resource_types": ["Patient"],
 						"filters": [
 							{
 								"name": "_since",
@@ -1272,7 +1363,7 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 				"queries": [
 					{
 						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
-						"resource_types": ["Patient"],
+						"resource_types": ["ExplanationOfBenefit"],
 						"filters": [
 							{
 								"name": "_since",
@@ -1298,7 +1389,7 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 					},
 					{
 						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
-						"resource_types": ["Claim", "ClaimResponse"],
+						"resource_types": ["Patient"],
 						"filters": [
 							{
 								"name": "_since",
@@ -1320,7 +1411,7 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 				"queries": [
 					{
 						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
-						"resource_types": ["Patient"],
+						"resource_types": ["ExplanationOfBenefit"],
 						"filters": [
 							{
 								"name": "_since",
@@ -1346,7 +1437,7 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 					},
 					{
 						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
-						"resource_types": ["Claim", "ClaimResponse"],
+						"resource_types": ["Patient"],
 						"filters": [
 							{
 								"name": "_since",
@@ -1380,7 +1471,7 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 				"queries": [
 					{
 						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
-						"resource_types": ["Patient"],
+						"resource_types": ["ExplanationOfBenefit"],
 						"filters": [
 							{
 								"name": "_since",
@@ -1406,7 +1497,7 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 					},
 					{
 						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
-						"resource_types": ["Claim", "ClaimResponse"],
+						"resource_types": ["Patient"],
 						"filters": [
 							{
 								"name": "_since",
@@ -1432,6 +1523,80 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 				]
 			}`,
 		}, {
+			"multiple _typeFilter params passed in",
+			`{
+				"source_query": "https://test.test.cms.gov/v3/Patient&params=test",
+				"system": "test-system",				
+				"tracking_id": "test-tracking-id",
+				"queries": [
+					{
+						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
+						"resource_types": ["ExplanationOfBenefit"],
+						"filters": [
+							{
+								"name": "_since",
+								"value": "2026-08-01T08:00:00-05:00"
+							}, {
+								"name": "_typeFilter",
+								"value": {
+									"resource_type": "ExplanationOfBenefit",
+									"query_parameters": [
+										{
+											"name": "service-date",
+											"value": "lt2021-02-15"
+										},
+										{
+											"name": "_tag",
+											"value": "https://bluebutton.cms.gov/fhir/CodeSystem/Final-Action|FinalAction"
+										}
+									]
+								}
+							}
+						]
+					},
+					{
+						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
+						"resource_types": ["Patient"],
+						"filters": [
+							{
+								"name": "_since",
+								"value": "2023-08-01T08:00:00-05:00"
+							}, {
+								"name": "_typeFilter",
+								"value": {
+									"resource_type": "ExplanationOfBenefit",
+									"query_parameters": [
+										{
+											"name": "service-date",
+											"value": "lt2021-02-15"
+										},
+										{
+											"name": "_tag",
+											"value": "https://bluebutton.cms.gov/fhir/CodeSystem/Final-Action|FinalAction"
+										}
+									]
+								}
+							}, {
+								"name": "_typeFilter",
+								"value": {
+									"resource_type": "ExplanationOfBenefit",
+									"query_parameters": [
+										{
+											"name": "service-date",
+											"value": "lt2023-02-15"
+										},
+										{
+											"name": "_tag",
+											"value": "https://bluebutton.cms.gov/fhir/CodeSystem/Final-Action|FinalAction"
+										}
+									]
+								}
+							}
+						]
+					}
+				]
+			}`,
+		}, {
 			"invalid filters key",
 			`{
 				"source_query": "https://test.test.cms.gov/v3/Patient&params=test",
@@ -1440,7 +1605,7 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 				"queries": [
 					{
 						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
-						"resource_types": ["Patient"],
+						"resource_types": ["ExplanationOfBenefit"],
 						"filters": [
 							{
 								"name": "_since",
@@ -1466,7 +1631,7 @@ func (s *MiddlewareTestSuite) TestValidateShared_InvalidData() {
 					},
 					{
 						"mbis": ["1S00EU7JJ00", "1S00EU7JJ11", "1S00EU7JJ18", "1S00EU8EX75", "1S00EU8EY44"],
-						"resource_types": ["Claim", "ClaimResponse"],
+						"resource_types": ["Patient"],
 						"filters": [
 							{
 								"name": "invalid-filter",
