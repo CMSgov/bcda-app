@@ -3,6 +3,11 @@ shadow_mode: false
 lambda:
   error_rate_threshold: 1
 
+rds:
+  # db.r8g.large max_connections is ~1,600-1,800; 32-worker bursts reach ~200-230.
+  # Override the 200 default to prevent false positives while catching pool spikes early.
+  db_connections_threshold: 600
+
 enabled:
   ecs: true
   sns: false
