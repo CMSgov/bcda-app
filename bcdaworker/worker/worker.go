@@ -511,23 +511,23 @@ func CheckJobCompleteAndCleanup(ctx context.Context, r repository.Repository, jo
 	}
 
 	// finalizedCount includes completed subjobs (successful and blank) as well as max-retry failed subjobs
-	finalizedCount, err := r.GetJobKeyCount(ctx, jobID)
+	finalizedCount, failureCount, err := r.GetJobKeyCount(ctx, jobID)
 	if err != nil {
-		return false, fmt.Errorf("failed get job key count (Job %d), err: %w", jobID, err)
+		return false, fmt.Errorf("failed get job key count for job id %d, err: %w", jobID, err)
 	}
 
-	logger.Debugf("finalizedCount: %d jobCount: %d", finalizedCount, j.JobCount)
+	logger.Debugf("finalizedCount: %d, failureCount: %d, jobCount: %d", finalizedCount, failureCount, j.JobCount)
+
+	failed, err := handleHolisticJobFailure(ctx, r, logger, *j, failureCount)
+	if err != nil {
+		return false, fmt.Errorf("error handling holistic job failure for job id %d, err: %w", jobID, err)
+	}
+	// if the job has more subjob failures than allowed we can end processing early
+	if failed {
+		return true, nil
+	}
 
 	if finalizedCount >= j.JobCount {
-		failed, err := handleHolisticJobFailure(ctx, r, logger, *j)
-		if err != nil {
-			return false, fmt.Errorf("error handling holistic job failure for job id %d, err: %w", jobID, err)
-		}
-		// if the job has more subjob failures than allowed we can end processing early
-		if failed {
-			return true, nil
-		}
-
 		files, err := os.ReadDir(stagingPath)
 		if err != nil {
 			return false, fmt.Errorf("error reading from the staging directory for files for Job %d, err: %w", jobID, err)
@@ -571,12 +571,7 @@ func createJobKeys(ctx context.Context, r repository.Repository, jobKeys []model
 }
 
 // handleHolisticJobFailure checks if the failure rate of job keys exceeds the allowed threshold
-func handleHolisticJobFailure(ctx context.Context, r repository.Repository, logger logrus.FieldLogger, job models.Job) (bool, error) {
-	failedCount, err := r.GetFailedJobKeyCount(ctx, job.ID)
-	if err != nil {
-		return false, fmt.Errorf("failed get failed job key count (Job %d), err: %w", job.ID, err)
-	}
-
+func handleHolisticJobFailure(ctx context.Context, r repository.Repository, logger logrus.FieldLogger, job models.Job, failedCount int) (bool, error) {
 	failureRatePct := (float64(failedCount) / float64(job.JobCount)) * 100
 	exportFailPct, err := strconv.Atoi(conf.GetEnv("EXPORT_FAIL_PCT"))
 	if err != nil {

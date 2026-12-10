@@ -131,7 +131,7 @@
 /bcda/${env}/sensitive/worker/DATABASE_URL: ENC[AES256_GCM,data:9jmxTPhBv8iyrPfYSp0cp7r0nsYwPWbAnQ9bVo7fLL5WLtRYtRhUf9Td3e0fhfPBdkZoRV2Lddgh/yHJJuF4g87vHbnVYekrlZwQ5ywcNvbZLOY=,iv:F5hQSpixnfzF45M9zI3H5/IXvGYGEq8BmsXVPty/enA=,tag:EfhD4C7HlHYrl0OFxjoXIQ==,type:str]
 /bcda/${env}/sensitive/worker/DEPLOYMENT_TARGET: ENC[AES256_GCM,data:YxKX,iv:Xs+bigxQhul02PUQo4WuXxFG4CZamdfdvtZSm3jiJBw=,tag:l4joXA2GZkV+1uWeWiYEwg==,type:str]
 /bcda/${env}/sensitive/worker/EXPIRED_THRESHOLD_HR: ENC[AES256_GCM,data:Qco=,iv:9mnwN+lzdMSYZOg5LOTkGFkxcaTaDT78BV0CuWrVseI=,tag:29X41g9wENi8bUQlP6IZiA==,type:str]
-/bcda/${env}/sensitive/worker/EXPORT_FAIL_PCT: ENC[AES256_GCM,data:+DI=,iv:AmxN7lSQFheTW1C05ijzhNESq8JceTW2eQj1L+SUheM=,tag:MqMoDNwvcg2+JaPMqW9RQw==,type:int]
+/bcda/${env}/sensitive/worker/EXPORT_FAIL_PCT: ENC[AES256_GCM,data:Amw=,iv:sdheSUZp6C8B3a4mOXcZxRozFGn9/RQKInJvpM08PGY=,tag:7OhLL2GuhItAqPnVe6IXeQ==,type:int]
 /bcda/${env}/sensitive/worker/FHIR_ARCHIVE_DIR: ENC[AES256_GCM,data:kiQQYcCJ8/7ttffQkdQyLw==,iv:kEAegzLJt7GBbPA38kmoZI88acjJhtV60DK7zfi5XdQ=,tag:1Hd5wUiyYqaOwgdUcUdPgQ==,type:str]
 /bcda/${env}/sensitive/worker/FHIR_EXPIRED_DIR: ENC[AES256_GCM,data:Uggwzwqw8leK1QsdnYS5uw==,iv:J4H6wgNILAx83k5ClDw8NFFbvGTSGtmfDT0t8b4sKWU=,tag:lkVUlHw2/B2fGwaT8tndbA==,type:str]
 /bcda/${env}/sensitive/worker/FHIR_PAYLOAD_DIR: ENC[AES256_GCM,data:hAVcnGvMwVXmvSRv8pCf1w==,iv:hxlK/dpJZrXvdw3cVnS8Fnlmm6sb3JqZeX4DD/lO95A=,tag:4u2+HpL6VaOLZzOiNFjVeA==,type:str]

@@ -2,25 +2,34 @@ package queueing
 
 import (
 	"context"
+	"database/sql"
+	"fmt"
 	"os"
 	"testing"
 	"time"
 
 	"github.com/CMSgov/bcda-app/bcda/client"
+	"github.com/CMSgov/bcda-app/bcda/constants"
 	"github.com/CMSgov/bcda-app/bcda/database"
 	"github.com/CMSgov/bcda-app/bcda/models"
+	"github.com/CMSgov/bcda-app/bcda/models/postgres"
 	"github.com/CMSgov/bcda-app/bcda/models/postgres/postgrestest"
 	"github.com/CMSgov/bcda-app/bcda/service"
 	"github.com/CMSgov/bcda-app/bcda/testUtils"
 	"github.com/CMSgov/bcda-app/bcdaworker/queueing/worker_types"
 	"github.com/CMSgov/bcda-app/conf"
+	"github.com/CMSgov/bcda-app/db"
 	"github.com/CMSgov/bcda-app/log"
 	"github.com/ccoveille/go-safecast"
 	"github.com/pborman/uuid"
+	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
+	"github.com/riverqueue/river/rivertype"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/stretchr/testify/suite"
+	"github.com/testcontainers/testcontainers-go"
 )
 
 // TestWork acts as an end-to-end verification of the entire process:
@@ -145,4 +154,118 @@ func isTerminalStatus(status models.JobStatus) bool {
 		return true
 	}
 	return false
+}
+
+type ProcessJobTestSuite struct {
+	suite.Suite
+	// r           models.Repository
+	db          *sql.DB
+	cfg         *service.Config
+	dbContainer db.TestDatabaseContainer
+	// pool        *pgxv5Pool.Pool
+	// ctx         context.Context
+}
+
+func TestProcessJobTestSuite(t *testing.T) {
+	suite.Run(t, new(ProcessJobTestSuite))
+}
+
+func (s *ProcessJobTestSuite) SetupSuite() {
+	var err error
+	s.dbContainer, err = db.NewTestDatabaseContainer()
+	require.NoError(s.T(), err)
+}
+
+func (s *ProcessJobTestSuite) SetupTest() {
+	var err error
+	err = s.dbContainer.ExecuteDir("testdata/")
+	require.NoError(s.T(), err)
+	s.db, err = s.dbContainer.NewSqlDbConnection()
+	require.NoError(s.T(), err)
+	acoCfg := &service.Config{
+		RunoutConfig: service.RunoutConfig{
+			CutoffDurationDays: 180,
+			ClaimThruDate:      "2020-12-31",
+		},
+		ACOConfigs: []service.ACOConfig{
+			{Pattern: "A.*", SharedExport: false},
+		},
+	}
+	err = acoCfg.ComputeFields()
+	require.NoError(s.T(), err)
+	s.cfg = acoCfg
+}
+
+func (s *ProcessJobTestSuite) TearDownTest() {
+	var err error
+	err = s.db.Close()
+	require.NoError(s.T(), err)
+	err = s.dbContainer.RestoreSnapshot("Base")
+	require.NoError(s.T(), err)
+}
+
+func (s *ProcessJobTestSuite) TearDownSuite() {
+	defer func() {
+		if err := testcontainers.TerminateContainer(s.dbContainer.Container); err != nil {
+			s.T().Log(fmt.Errorf("failed to terminate container: %w", err))
+		}
+	}()
+}
+
+func (s *ProcessJobTestSuite) TestWork_MaxAttempts_FailsOnValidation() {
+	worker := JobWorker{
+		db:  s.db,
+		cfg: *s.cfg,
+	}
+	job := river.Job[worker_types.JobEnqueueArgs]{
+		JobRow: &rivertype.JobRow{
+			Attempt: constants.WorkerMaxRetries,
+		},
+		Args: worker_types.JobEnqueueArgs{
+			BBBasePath: constants.BFDV3Path,
+			ID:         1001, // this job wont exist in the db, thus failing validation
+		},
+	}
+
+	err := worker.Work(s.T().Context(), &job)
+	require.NoError(s.T(), err)
+
+	repo := postgres.NewRepository(s.db)
+	failureJobkey, err := repo.GetJobKey(s.T().Context(), 1001, constants.SubJobFailureFileName)
+	require.NoError(s.T(), err)
+	require.NotEmpty(s.T(), failureJobkey)
+}
+
+func (s *ProcessJobTestSuite) TestWork_MaxAttempts_FailsOnProcessing() {
+	s.T().Setenv("EXPORT_FAIL_PCT", "bad int string")
+
+	repo := postgres.NewRepository(s.db)
+	job := models.Job{
+		ACOID:  uuid.Parse("ba21d24d-cd96-4d7d-a691-b0e8c88e67a5"), // matches testdata ACO
+		Status: models.JobStatusPending,
+	}
+
+	jobID, err := repo.CreateJob(s.T().Context(), job)
+	require.NoError(s.T(), err)
+
+	worker := JobWorker{
+		db:  s.db,
+		cfg: *s.cfg,
+	}
+	rjob := river.Job[worker_types.JobEnqueueArgs]{
+		JobRow: &rivertype.JobRow{
+			Attempt: constants.WorkerMaxRetries,
+		},
+		Args: worker_types.JobEnqueueArgs{
+			BBBasePath: constants.BFDV3Path,
+			ID:         int(jobID),
+		},
+	}
+
+	err = worker.Work(s.T().Context(), &rjob)
+	require.NoError(s.T(), err)
+
+	failureJobkey, err := repo.GetJobKey(s.T().Context(), jobID, constants.SubJobFailureFileName)
+	require.NoError(s.T(), err)
+	require.NotEmpty(s.T(), failureJobkey)
 }

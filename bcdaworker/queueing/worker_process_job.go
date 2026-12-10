@@ -53,7 +53,7 @@ func (w *JobWorker) Work(ctx context.Context, rjob *river.Job[worker_types.JobEn
 			})
 
 			if rjob.Attempt > (constants.WorkerMaxRetries - 3) {
-				logger.Warnf("subjob has been attempted more than 5 times. Attempt: %d", rjob.Attempt)
+				logger.Warnf("subjob has been attempted more than %d times. Attempt: %d", (constants.WorkerMaxRetries - 3), rjob.Attempt)
 			}
 
 			// TODO: use pgxv5 when available
