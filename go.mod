@@ -13,8 +13,8 @@ require (
 	github.com/DataDog/dd-trace-go/contrib/jackc/pgx.v5/v2 v2.9.1
 	github.com/DataDog/dd-trace-go/contrib/log/slog/v2 v2.9.1
 	github.com/DataDog/dd-trace-go/contrib/net/http/v2 v2.9.1
-	github.com/DataDog/dd-trace-go/v2 v2.11.2
-	github.com/DataDog/orchestrion v1.14.0
+	github.com/DataDog/dd-trace-go/v2 v2.12.0
+	github.com/DataDog/orchestrion v1.15.0
 	github.com/aws/aws-lambda-go v1.49.0
 	github.com/aws/aws-sdk-go-v2 v1.47.0
 	github.com/aws/aws-sdk-go-v2/config v1.33.5

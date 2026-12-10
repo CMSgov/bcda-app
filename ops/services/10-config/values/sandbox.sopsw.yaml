@@ -43,7 +43,7 @@
 /bcda/${env}/sensitive/api/PRIORITY_ACO_REG_EX: ENC[AES256_GCM,data:g7ifrVW3LrZcFL44FffTzg==,iv:LTz4XOImHCDMCuTqVDlst05h7h5mNq4J4unEF827uQ8=,tag:VwPLJJvve6q+6mYYgego1A==,type:str]
 /bcda/${env}/sensitive/api/RUNOUT_CLAIM_THRU_DATE: ENC[AES256_GCM,data:dK11AocsYUfftw==,iv:YUvpg79V5XpFFTmGj2R2gRMO6Iyi68eguS5PiIpG03Y=,tag:fKUyw2ZY+bVczZfKFv+Zaw==,type:str]
 /bcda/${env}/sensitive/api/RUNOUT_CUTOFF_DATE_DAYS: ENC[AES256_GCM,data:ukIb,iv:5GIzCMc79McxbhE0ouFEkz73ehzVFmjEjtdA7cMuaHk=,tag:FDvyTO7HZkic22uG3lZP3A==,type:str]
-/bcda/${env}/sensitive/api/SHARED_ENDPOINT_ENABLED: ENC[AES256_GCM,data:eRoSs/k=,iv:BBXIR5PeQSBeFYHAqCfD5EtvyraeValOp6cfp4h1w+I=,tag:d+6WEIuKL9HmbgMr3nqcXQ==,type:str]
+/bcda/${env}/sensitive/api/SHARED_ENDPOINT_ENABLED: ENC[AES256_GCM,data:N5/Q6w==,iv:0HD0IwsE1s5ec6jjMLK66beZ5pqF7B4gV8iYXYPvxWw=,tag:xTapm4xqA3sw9qsKYDhrOg==,type:str]
 /bcda/${env}/sensitive/api/SSAS_PUBLIC_URL: ENC[AES256_GCM,data:1qxmEif6wV9OLKXvVdc1Ny5eAd2qH/lCiWuADRoyX08tVdpftjiSoumxOuBqQAWdiZ4BAm+H8wctYwA4JnDEWCIr3ovn0RzQfeUJmZo=,iv:6+1XCHfDgUW+0gds6CiI2xnsowfLmecPpMghme7Qrlo=,tag:fig8j4Grg6yIHPpolvVdFg==,type:str]
 /bcda/${env}/sensitive/api/SSAS_RATE_LIMIT_DURATION_MINUTES: ENC[AES256_GCM,data:iQ==,iv:xfUXrz7LljDbqCW/T+vGsVQg5MqRt40yZKsLXawYwBo=,tag:6Oo/BZlY40uMQoyj0u9l4A==,type:str]
 /bcda/${env}/sensitive/api/SSAS_RATE_LIMIT_THRESHOLD: ENC[AES256_GCM,data:sMcPCw==,iv:IMks5AkOawqXe8i3GTmcC//MGEJSuwVO+6vrrF+mpwg=,tag:Gv8xlcJdgzjm9D60uV31HQ==,type:str]
@@ -153,13 +153,13 @@
 sops:
   kms:
     - arn: arn:aws:kms:us-east-1:${ACCOUNT_ID}:alias/bcda-sandbox
-      aws_profile: ""
       created_at: "2026-01-13T21:06:20Z"
       enc: AQICAHhT+sXFupueutTKVixF5n1ItDNBHIymx7iIZemnKnq23gGAoo3CFDXaX5ABCSoBl/eOAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMlkLcw26wzyzgKD44AgEQgDtMQB+VfifBYjlKzTH6Z6ZuuVRZW1FZf9DoNjOBkmuS1clOBAAQmGkLU2lS31TVc2Q1rt9wrCVgsT4duQ==
-    - arn: arn:aws:kms:us-west-2:${ACCOUNT_ID}:alias/bcda-sandbox
       aws_profile: ""
+    - arn: arn:aws:kms:us-west-2:${ACCOUNT_ID}:alias/bcda-sandbox
       created_at: "2026-01-13T21:06:20Z"
       enc: AQICAHiM9ta39Z3eePduCG0WGQi6qzVQCWX7JfGRj19N/jA5CAHXHGHG4I1tHtCrW2v9hl1yAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMStypOJWkGCL/O1HYAgEQgDv1yJQyX0H07k/xHY81p8H3gnpLMUwI2YAzq2CQl2KfY0r5VYL+3ONJkGgBWGWuNWQDw3A6IbVhA6kD/w==
-  mac_only_encrypted: true
+      aws_profile: ""
   unencrypted_regex: /nonsensitive/
+  mac_only_encrypted: true
   version: 3.13.3
