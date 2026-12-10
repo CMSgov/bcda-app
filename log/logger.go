@@ -48,20 +48,15 @@ func newFieldLogger(application, logType string) logrus.FieldLogger {
 
 func newLogger() *logrus.Logger {
 	logger := logrus.New()
+
 	// Disable the HTML escape so we get the raw URLs
-	logger.SetFormatter(&logrus.JSONFormatter{
+	defaultFormatter := &logrus.JSONFormatter{
 		DisableHTMLEscape: true,
 		TimestampFormat:   time.RFC3339Nano,
-	})
-	hook := &SensitiveDataHook{
-		Mask: "sensitive value redacted",
-		Patterns: []*regexp.Regexp{
-			// mbis
-			mbiRex,
-		},
 	}
 
-	logger.AddHook(hook)
+	wrapperFormatter := NewFormatterWrapper(defaultFormatter, "sensitive value redacted", mbiRex)
+	logger.SetFormatter(wrapperFormatter)
 	logger.SetReportCaller(true)
 	return logger
 }
@@ -69,19 +64,13 @@ func newLogger() *logrus.Logger {
 // default logger, always available, outputs to stdout
 func defaultFieldLogger(logType string) logrus.FieldLogger {
 	logger := logrus.New()
-	logger.SetFormatter(&logrus.JSONFormatter{
+	defaultFormatter := &logrus.JSONFormatter{
 		DisableHTMLEscape: true,
 		TimestampFormat:   time.RFC3339Nano,
-	})
-	hook := &SensitiveDataHook{
-		Mask: "sensitive value redacted",
-		Patterns: []*regexp.Regexp{
-			// mbis
-			mbiRex,
-		},
 	}
 
-	logger.AddHook(hook)
+	wrapperFormatter := NewFormatterWrapper(defaultFormatter, "sensitive value redacted", mbiRex)
+	logger.SetFormatter(wrapperFormatter)
 	logger.SetReportCaller(true)
 	fields := defaultFields("default")
 	fields["log_type"] = logType
@@ -197,65 +186,40 @@ func WriteInfoWithFields(ctx context.Context, msg string, fields logrus.Fields) 
 	return nCtx, logger
 }
 
-// Used for sanitizing sensitive values; additional regex can be added in the logger setup above
-type SensitiveDataHook struct {
-	Patterns []*regexp.Regexp
-	Mask     string
+/*
+FormatterWrapper will wrap the default logrus formatter so that data is serialized and sanitized before written to logs.
+This prevents sensitive values from being written to logs. NewFormatterWrapper(...) accepts a list of regex that can be used to
+check for sensitive values.
+*/
+type FormatterWrapper struct {
+	DefaultFormatter logrus.Formatter
+	Patterns         []*regexp.Regexp
+	Replacement      []byte
 }
 
-func (h *SensitiveDataHook) Levels() []logrus.Level {
-	return logrus.AllLevels
-}
-
-func (h *SensitiveDataHook) Fire(entry *logrus.Entry) error {
-	for key, val := range entry.Data {
-		entry.Data[key] = h.sanitizeValue(val)
+func NewFormatterWrapper(formatter logrus.Formatter, replacement string, patterns ...*regexp.Regexp) *FormatterWrapper {
+	if formatter == nil {
+		formatter = &logrus.TextFormatter{}
 	}
-	entry.Message = h.sanitizeString(entry.Message)
-
-	return nil
-}
-
-func (h *SensitiveDataHook) sanitizeValue(val interface{}) interface{} {
-	switch v := val.(type) {
-	case string:
-		c := v
-		return h.sanitizeString(c)
-	case fmt.Stringer:
-		s := v.String()
-		sanitized := h.sanitizeString(s)
-		if sanitized != s {
-			return sanitized
-		}
-		return val
-	case map[string]interface{}:
-		if v == nil {
-			return v
-		}
-		sanitized := make(map[string]interface{}, len(v))
-		for k, subVal := range v {
-			sanitized[k] = h.sanitizeValue(subVal)
-		}
-		return sanitized
-	case []string:
-		if v == nil {
-			return v
-		}
-		sanitized := make([]string, len(v))
-		for i, s := range v {
-			sanitized[i] = h.sanitizeString(s)
-		}
-		return sanitized
-	case error:
-		return h.sanitizeString(v.Error())
-	default:
-		return val
+	if replacement == "" {
+		replacement = constants.SensitiveValueRedacted
+	}
+	return &FormatterWrapper{
+		DefaultFormatter: formatter,
+		Patterns:         patterns,
+		Replacement:      []byte(replacement),
 	}
 }
 
-func (h *SensitiveDataHook) sanitizeString(s string) string {
-	for _, re := range h.Patterns {
-		s = re.ReplaceAllString(s, h.Mask)
+func (f *FormatterWrapper) Format(entry *logrus.Entry) ([]byte, error) {
+	out, err := f.DefaultFormatter.Format(entry)
+	if err != nil {
+		return nil, err
 	}
-	return s
+
+	scrubbed := append([]byte(nil), out...)
+	for _, p := range f.Patterns {
+		scrubbed = p.ReplaceAll(scrubbed, f.Replacement)
+	}
+	return scrubbed, nil
 }
