@@ -208,6 +208,18 @@ func (r *Repository) GetJobKeyCount(ctx context.Context, jobID uint) (int, error
 	return count, nil
 }
 
+func (r *Repository) GetFailedJobKeyCount(ctx context.Context, jobID uint) (int, error) {
+	sb := sqlFlavor.NewSelectBuilder().Select("COUNT(1)").From("job_keys")
+	sb.Where(sb.Equal("job_id", jobID), sb.Equal("file_name", constants.SubJobFailureFileName))
+
+	query, args := sb.Build()
+	var count int
+	if err := r.QueryRowContext(ctx, query, args...).Scan(&count); err != nil {
+		return -1, err
+	}
+	return count, nil
+}
+
 func (r *Repository) GetJobKey(ctx context.Context, jobID uint, qjobID int64) (*models.JobKey, error) {
 	sb := sqlFlavor.NewSelectBuilder().Select(
 		"id",

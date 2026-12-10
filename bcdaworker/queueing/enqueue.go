@@ -9,6 +9,7 @@ import (
 	"context"
 	"database/sql"
 
+	"github.com/CMSgov/bcda-app/bcda/constants"
 	"github.com/CMSgov/bcda-app/bcda/service"
 	"github.com/CMSgov/bcda-app/bcdaworker/queueing/worker_types"
 
@@ -42,7 +43,7 @@ func NewEnqueuer(db *sql.DB, pool *pgxv5Pool.Pool, cfg service.Config) Enqueuer 
 	river.AddWorker(workers, prepareSharedWorker)
 
 	riverClient, err := river.NewClient(riverpgxv5.New(pool), &river.Config{
-		MaxAttempts: 8, // This is a few hours worth of retries
+		MaxAttempts: constants.WorkerMaxRetries,
 		Workers:     workers,
 	})
 	if err != nil {

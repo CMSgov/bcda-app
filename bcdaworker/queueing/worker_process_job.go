@@ -3,9 +3,10 @@ package queueing
 import (
 	"context"
 	"database/sql"
-	"fmt"
 	"time"
 
+	"github.com/CMSgov/bcda-app/bcda/constants"
+	"github.com/CMSgov/bcda-app/bcda/models"
 	"github.com/CMSgov/bcda-app/bcda/service"
 	"github.com/CMSgov/bcda-app/bcda/utils"
 	"github.com/CMSgov/bcda-app/bcdaworker/queueing/worker_types"
@@ -51,7 +52,7 @@ func (w *JobWorker) Work(ctx context.Context, rjob *river.Job[worker_types.JobEn
 				"subjob_id":      rjob.ID,
 			})
 
-			if rjob.Attempt > 5 {
+			if rjob.Attempt > (constants.WorkerMaxRetries - 3) {
 				logger.Warnf("subjob has been attempted more than 5 times. Attempt: %d", rjob.Attempt)
 			}
 
@@ -77,6 +78,17 @@ func (w *JobWorker) Work(ctx context.Context, rjob *river.Job[worker_types.JobEn
 			}
 			// Return error when we want to mark a job as having errored out, which will mark it to be retried
 			if err != nil {
+				if rjob.Attempt == constants.WorkerMaxRetries {
+					logger.Error("subjob has hit maximum retries and has errored out on validation, err: %v", err)
+
+					err := handleSubjobFailure(ctx, repo, logger, rjob)
+					if err != nil {
+						logger.Error("failed to handle subjob failure, err: %v", err)
+					}
+
+					return nil
+				}
+
 				return err
 			}
 
@@ -84,12 +96,46 @@ func (w *JobWorker) Work(ctx context.Context, rjob *river.Job[worker_types.JobEn
 			go checkIfCancelled(ctx, repo, cancel, jobID, 15)
 
 			if err := workerInstance.ProcessJob(ctx, rjob.ID, *exportJob, rjob.Args); err != nil {
-				err := fmt.Errorf("failed to process job, err: %w", err)
-				logger.Error(err)
+				logger.Error("failed to process job, err: %v", err)
+
+				if rjob.Attempt == constants.WorkerMaxRetries {
+					logger.Error("subjob has hit maximum retries and has errored out on processing, err: %v", err)
+
+					err := handleSubjobFailure(ctx, repo, logger, rjob)
+					if err != nil {
+						logger.Error("failed to handle subjob failure, err: %v", err)
+					}
+
+					return nil
+				}
+
 				return err
 			}
 
 			return nil
 		}
 	}
+}
+
+func handleSubjobFailure(ctx context.Context, repo *postgres.Repository, logger logrus.FieldLogger, subjob *river.Job[worker_types.JobEnqueueArgs]) error {
+	logger.Error("subjob errors: %v", subjob.Errors)
+
+	jobID, err := safecast.ToUint(subjob.Args.ID)
+	if err != nil {
+		return err
+	}
+
+	jobKey := models.JobKey{
+		JobID:        jobID,
+		QueJobID:     &subjob.ID,
+		FileName:     constants.SubJobFailureFileName,
+		ResourceType: subjob.Args.ResourceType,
+	}
+
+	err = repo.CreateJobKey(ctx, jobKey)
+	if err != nil {
+		return err
+	}
+
+	return nil
 }
