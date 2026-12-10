@@ -55,7 +55,7 @@ func newLogger() *logrus.Logger {
 		TimestampFormat:   time.RFC3339Nano,
 	}
 
-	wrapperFormatter := NewFormatterWrapper(defaultFormatter, "sensitive value redacted", mbiRex)
+	wrapperFormatter := NewFormatterWrapper(defaultFormatter, constants.SensitiveValueRedacted, mbiRex)
 	logger.SetFormatter(wrapperFormatter)
 	logger.SetReportCaller(true)
 	return logger
@@ -69,7 +69,7 @@ func defaultFieldLogger(logType string) logrus.FieldLogger {
 		TimestampFormat:   time.RFC3339Nano,
 	}
 
-	wrapperFormatter := NewFormatterWrapper(defaultFormatter, "sensitive value redacted", mbiRex)
+	wrapperFormatter := NewFormatterWrapper(defaultFormatter, constants.SensitiveValueRedacted, mbiRex)
 	logger.SetFormatter(wrapperFormatter)
 	logger.SetReportCaller(true)
 	fields := defaultFields("default")
