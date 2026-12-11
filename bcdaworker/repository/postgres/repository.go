@@ -194,18 +194,18 @@ func (r *Repository) CreateJobKeys(ctx context.Context, jobKeys []models.JobKey)
 	return err
 }
 
-func (r *Repository) GetJobKeyCount(ctx context.Context, jobID uint) (int, error) {
-	sb := sqlFlavor.NewSelectBuilder().Select("COUNT(1)").From("job_keys")
+func (r *Repository) GetJobKeyCount(ctx context.Context, jobID uint) (int, int, error) {
+	sb := sqlFlavor.NewSelectBuilder().Select(fmt.Sprintf("COUNT(1), COUNT(CASE WHEN file_name LIKE '%%%s%%' THEN 1 END)", constants.SubJobFailureFileName)).From("job_keys")
 	sb.Where(sb.Equal("job_id", jobID))
 	// Ignore error files and the warnings-and-info file from completed count.
 	sb.Where(sb.NotLike("file_name", "%-error.ndjson%"), sb.NotEqual("file_name", constants.WarningsAndInfoFileName))
 
 	query, args := sb.Build()
-	var count int
-	if err := r.QueryRowContext(ctx, query, args...).Scan(&count); err != nil {
-		return -1, err
+	var totalCount, failedCount int
+	if err := r.QueryRowContext(ctx, query, args...).Scan(&totalCount, &failedCount); err != nil {
+		return -1, -1, err
 	}
-	return count, nil
+	return totalCount, failedCount, nil
 }
 
 func (r *Repository) GetJobKey(ctx context.Context, jobID uint, qjobID int64) (*models.JobKey, error) {

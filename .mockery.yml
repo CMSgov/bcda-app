@@ -32,3 +32,6 @@ packages:
   github.com/CMSgov/bcda-app/bcdaworker/worker:
     interfaces:
       Worker:
+  github.com/CMSgov/bcda-app/bcdaworker/repository:
+    interfaces:
+      Repository:

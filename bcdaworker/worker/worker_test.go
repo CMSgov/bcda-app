@@ -925,17 +925,18 @@ func (s *WorkerTestSuite) TestCheckJobCompleteAndCleanup() {
 	defer os.RemoveAll(payloadPath)
 
 	tests := []struct {
-		name      string
-		status    models.JobStatus
-		jobCount  int
-		jobKeys   int
-		completed bool
+		name        string
+		status      models.JobStatus
+		jobCount    int
+		jobKeys     int
+		failJobKeys int
+		completed   bool
 	}{
-		{"PendingButComplete", models.JobStatusPending, 1, 1, true},
-		{"PendingNotComplete", models.JobStatusPending, 10, 1, false},
-		{"AlreadyCompleted", models.JobStatusCompleted, 1, 1, true},
-		{"Cancelled", models.JobStatusCancelled, 1, 1, true},
-		{"Failed", models.JobStatusFailed, 1, 1, true},
+		{"PendingButComplete", models.JobStatusPending, 1, 1, 0, true},
+		{"PendingNotComplete", models.JobStatusPending, 10, 1, 0, false},
+		{"AlreadyCompleted", models.JobStatusCompleted, 1, 1, 0, true},
+		{"Cancelled", models.JobStatusCancelled, 1, 1, 0, true},
+		{"Failed", models.JobStatusFailed, 1, 1, 0, true},
 	}
 
 	for _, tt := range tests {
@@ -965,7 +966,7 @@ func (s *WorkerTestSuite) TestCheckJobCompleteAndCleanup() {
 
 			// A job previously marked as a terminal status (Completed, Cancelled, or Failed) will bypass all of these calls
 			if !isTerminalStatus(tt.status) {
-				repository.On("GetJobKeyCount", testUtils.CtxMatcher, jobID).Return(tt.jobKeys, nil)
+				repository.On("GetJobKeyCount", testUtils.CtxMatcher, jobID).Return(tt.jobKeys, tt.failJobKeys, nil)
 				if tt.completed {
 					repository.On("UpdateJobStatus", testUtils.CtxMatcher, j.ID, models.JobStatusCompleted).
 						Return(nil)
@@ -983,6 +984,45 @@ func (s *WorkerTestSuite) TestCheckJobCompleteAndCleanup() {
 			}
 		})
 	}
+}
+
+func (s *WorkerTestSuite) TestCheckJobCompleteAndCleanup_OverFailThreshold() {
+	s.T().Run("Job is over fail threshold", func(t *testing.T) {
+		s.T().Setenv("EXPORT_FAIL_PCT", "10")
+		j := &models.Job{ID: 1, Status: models.JobStatusPending, JobCount: 10}
+		repo := &repository.MockRepository{}
+		repo.On("GetJobByID", mock.Anything, j.ID).Return(j, nil)
+		repo.On("GetJobKeyCount", mock.Anything, j.ID).Return(10, 2, nil)
+		repo.On("UpdateJobStatus", mock.Anything, j.ID, models.JobStatusFailed).Return(nil)
+
+		completed, err := CheckJobCompleteAndCleanup(s.logctx, repo, j.ID, "", "")
+		assert.NoError(s.T(), err)
+		assert.Equal(s.T(), completed, true)
+	})
+
+	s.T().Run("EXPORT_FAIL_PCT is not set", func(t *testing.T) {
+		s.T().Setenv("EXPORT_FAIL_PCT", "")
+		j := &models.Job{ID: 1, Status: models.JobStatusPending, JobCount: 10}
+		repo := &repository.MockRepository{}
+		repo.On("GetJobByID", mock.Anything, j.ID).Return(j, nil)
+		repo.On("GetJobKeyCount", mock.Anything, j.ID).Return(10, 2, nil)
+
+		completed, err := CheckJobCompleteAndCleanup(s.logctx, repo, j.ID, "", "")
+		assert.ErrorContains(s.T(), err, "invalid EXPORT_FAIL_PCT value")
+		assert.Equal(s.T(), completed, false)
+	})
+
+	s.T().Run("EXPORT_FAIL_PCT is set to invalid value", func(t *testing.T) {
+		s.T().Setenv("EXPORT_FAIL_PCT", "cant-convert-to-int")
+		j := &models.Job{ID: 1, Status: models.JobStatusPending, JobCount: 10}
+		repo := &repository.MockRepository{}
+		repo.On("GetJobByID", mock.Anything, j.ID).Return(j, nil)
+		repo.On("GetJobKeyCount", mock.Anything, j.ID).Return(10, 2, nil)
+
+		completed, err := CheckJobCompleteAndCleanup(s.logctx, repo, j.ID, "", "")
+		assert.ErrorContains(s.T(), err, "invalid EXPORT_FAIL_PCT value")
+		assert.Equal(s.T(), completed, false)
+	})
 }
 
 func isTerminalStatus(status models.JobStatus) bool {

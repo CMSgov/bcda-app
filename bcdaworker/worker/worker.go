@@ -477,6 +477,7 @@ func fhirBundleToResourceNDJSON(ctx context.Context, w *bufio.Writer, b *fhir.Bu
 	return hasAtLeastOneEntry
 }
 
+// CheckJobCompleteAndCleanup checks if all subjobs of a job are finalized and moves files from the staging directory to the payload directory.
 func CheckJobCompleteAndCleanup(ctx context.Context, r repository.Repository, jobID uint, stagingPath, payloadPath string) (jobCompleted bool, err error) {
 	logger := log.GetCtxLogger(ctx)
 	j, err := r.GetJobByID(ctx, jobID)
@@ -493,14 +494,24 @@ func CheckJobCompleteAndCleanup(ctx context.Context, r repository.Repository, jo
 		return true, nil
 	}
 
-	completedCount, err := r.GetJobKeyCount(ctx, jobID)
+	// finalizedCount includes completed subjobs (successful and blank) as well as max-retry failed subjobs
+	finalizedCount, failureCount, err := r.GetJobKeyCount(ctx, jobID)
 	if err != nil {
-		return false, fmt.Errorf("failed get job key count (Job %d), err: %w", jobID, err)
+		return false, fmt.Errorf("failed get job key count for job id %d, err: %w", jobID, err)
 	}
 
-	logger.Debugf("completedCount: %d jobCount: %d", completedCount, j.JobCount)
+	logger.Debugf("finalizedCount: %d, failureCount: %d, jobCount: %d", finalizedCount, failureCount, j.JobCount)
 
-	if completedCount >= j.JobCount {
+	failed, err := handleHolisticJobFailure(ctx, r, logger, *j, failureCount)
+	if err != nil {
+		return false, fmt.Errorf("error handling holistic job failure for job id %d, err: %w", jobID, err)
+	}
+	// if the job has more subjob failures than allowed we can end processing early
+	if failed {
+		return true, nil
+	}
+
+	if finalizedCount >= j.JobCount {
 		files, err := os.ReadDir(stagingPath)
 		if err != nil {
 			return false, fmt.Errorf("error reading from the staging directory for files for Job %d, err: %w", jobID, err)
@@ -541,6 +552,28 @@ func createJobKeys(ctx context.Context, r repository.Repository, jobKeys []model
 	}
 
 	return nil
+}
+
+// handleHolisticJobFailure checks if the failure rate of job keys exceeds the allowed threshold
+func handleHolisticJobFailure(ctx context.Context, r repository.Repository, logger logrus.FieldLogger, job models.Job, failedCount int) (bool, error) {
+	failureRatePct := (float64(failedCount) / float64(job.JobCount)) * 100
+	exportFailPct, err := strconv.Atoi(conf.GetEnv("EXPORT_FAIL_PCT"))
+	if err != nil {
+		return false, fmt.Errorf("invalid EXPORT_FAIL_PCT value, err: %w", err)
+	}
+
+	if failureRatePct > float64(exportFailPct) {
+		logger.Errorf("marking job as failed.  failure rate %.2f%% exceeds EXPORT_FAIL_PCT %d%% for job id %d", failureRatePct, exportFailPct, job.ID)
+
+		err = r.UpdateJobStatus(ctx, job.ID, models.JobStatusFailed)
+		if err != nil {
+			return false, fmt.Errorf("error updating the job status to %s for job id %d, err: %w", models.JobStatusFailed, job.ID, err)
+		}
+
+		return true, nil
+	}
+
+	return false, nil
 }
 
 type JobError struct {

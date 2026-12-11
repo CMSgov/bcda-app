@@ -207,26 +207,30 @@ func (r *RepositoryTestSuite) TestJobKeyMethods() {
 	jk3 := models.JobKey{JobID: jobID}
 	jkErrors := models.JobKey{JobID: jobID, FileName: (uuid.New() + "-error.ndjson")}
 	jkWarning := models.JobKey{JobID: jobID, FileName: constants.WarningsAndInfoFileName}
+	jkFailure := models.JobKey{JobID: jobID, FileName: constants.SubJobFailureFileName}
 	j, e := safecast.ToUint(testUtils.CryptoRandInt31())
 	assert.NoError(e)
 
 	otherJobID := models.JobKey{JobID: j}
 
 	assert.NoError(r.repository.CreateJobKey(ctx, jk1))
-	assert.NoError(r.repository.CreateJobKeys(ctx, []models.JobKey{jk2, jk3, jkErrors, jkWarning}))
+	assert.NoError(r.repository.CreateJobKeys(ctx, []models.JobKey{jk2, jk3, jkErrors, jkWarning, jkFailure}))
 	assert.NoError(r.repository.CreateJobKey(ctx, otherJobID))
 
-	count, err := r.repository.GetJobKeyCount(ctx, jobID)
+	count, fails, err := r.repository.GetJobKeyCount(ctx, jobID)
 	assert.NoError(err)
-	assert.Equal(3, count)
+	assert.Equal(4, count)
+	assert.Equal(1, fails)
 
-	count, err = r.repository.GetJobKeyCount(ctx, otherJobID.JobID)
+	count, fails, err = r.repository.GetJobKeyCount(ctx, otherJobID.JobID)
 	assert.NoError(err)
 	assert.Equal(1, count)
+	assert.Equal(0, fails)
 
-	count, err = r.repository.GetJobKeyCount(ctx, 0)
+	count, fails, err = r.repository.GetJobKeyCount(ctx, 0)
 	assert.NoError(err)
 	assert.Equal(0, count)
+	assert.Equal(0, fails)
 
 	// verify GetJobKey and verify all fields were saved on CreateJobKey and CreateJobKeys
 	jobKey1, err := r.repository.GetJobKey(ctx, jobID, queJobID)

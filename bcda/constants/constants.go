@@ -66,3 +66,6 @@ const RestfulSecurityServiceSystem = "http://terminology.hl7.org/CodeSystem/rest
 const BFDSystemTypeURL = "https://bluebutton.cms.gov/fhir/CodeSystem/System-Type"
 const BFDFinalActionURL = "https://bluebutton.cms.gov/fhir/CodeSystem/Final-Action"
 const WarningsAndInfoFileName = "warnings-and-info.ndjson"
+const SubJobFailureFileName = "subjob-failure.ndjson"
+
+const WorkerMaxRetries = int(8) // This is roughly an hour of retries
