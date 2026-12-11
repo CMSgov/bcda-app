@@ -353,7 +353,7 @@ func (h *Handler) JobStatus(w http.ResponseWriter, r *http.Request) {
 			for _, jobKey := range jobKeys {
 				urlString := fmt.Sprintf("%d/%s", jobID, strings.TrimSpace(jobKey.FileName))
 
-				if strings.TrimSpace(jobKey.FileName) == models.BlankFileName {
+				if strings.TrimSpace(jobKey.FileName) == models.BlankFileName || strings.TrimSpace(jobKey.FileName) == constants.SubJobFailureFileName {
 					continue
 				} else if strings.Contains(strings.ToLower(jobKey.FileName), "-error.ndjson") || jobKey.FileName == constants.WarningsAndInfoFileName {
 					fi := FileItem{
@@ -398,7 +398,8 @@ func (h *Handler) JobStatus(w http.ResponseWriter, r *http.Request) {
 				// Filter out unwanted files by name, (error files, warning and info file, and empty/blank files)
 				if !strings.Contains(strings.ToLower(jobKey.FileName), "-error.ndjson") &&
 					jobKey.FileName != constants.WarningsAndInfoFileName &&
-					jobKey.FileName != models.BlankFileName {
+					jobKey.FileName != models.BlankFileName &&
+					jobKey.FileName != constants.SubJobFailureFileName {
 					rb.Files = append(rb.Files, fi)
 				}
 
