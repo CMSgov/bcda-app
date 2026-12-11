@@ -6,7 +6,7 @@ DO $$
 
 DECLARE cclfids integer ARRAY;
 BEGIN
-cclfids := ARRAY(SELECT id FROM cclf_files WHERE timestamp >= '2026-12-01' AND type = 0 AND aco_cms_id NOT LIKE ALL(ARRAY['V99%', 'E999%', 'DA999%']));
+cclfids := ARRAY(SELECT id FROM cclf_files WHERE timestamp >= '2026-12-01' AND type = 0 AND aco_cms_id NOT LIKE ALL(ARRAY['V99%', 'E999%', 'DA999%', 'TEST995']));
 -- This array should ONLY have type == 0
 
 -- You can store the array in Box and ensure the right IDs are affected when undoing this
