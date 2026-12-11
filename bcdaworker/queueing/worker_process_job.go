@@ -131,7 +131,6 @@ func handleSubjobFailure(ctx context.Context, repo *postgres.Repository, logger 
 		FileName:     constants.SubJobFailureFileName,
 		ResourceType: subjob.Args.ResourceType,
 	}
-
 	err = repo.CreateJobKey(ctx, jobKey)
 	if err != nil {
 		return err

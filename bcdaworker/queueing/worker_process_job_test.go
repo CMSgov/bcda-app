@@ -158,12 +158,9 @@ func isTerminalStatus(status models.JobStatus) bool {
 
 type ProcessJobTestSuite struct {
 	suite.Suite
-	// r           models.Repository
 	db          *sql.DB
 	cfg         *service.Config
 	dbContainer db.TestDatabaseContainer
-	// pool        *pgxv5Pool.Pool
-	// ctx         context.Context
 }
 
 func TestProcessJobTestSuite(t *testing.T) {

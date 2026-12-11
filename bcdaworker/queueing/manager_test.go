@@ -45,7 +45,7 @@ func TestProcessJobFailedValidation_Integration(t *testing.T) {
 			worker := &worker.MockWorker{}
 			defer worker.AssertExpectations(t)
 
-			repo := repository.NewMockRepository(t)
+			repo := repository.NewMockWorkerRepository(t)
 
 			id, err := safecast.ToUint(1)
 			if err != nil {
@@ -142,7 +142,7 @@ func TestProcessJobFailedValidation_Integration(t *testing.T) {
 
 func TestCheckIfCancelled(t *testing.T) {
 
-	mockRepo := repository.MockRepository{}
+	mockRepo := repository.MockWorkerRepository{}
 	mockRepo.On("GetJobByID", testUtils.CtxMatcher, mock.Anything).Return(
 		&models.Job{
 			Status: models.JobStatusInProgress,

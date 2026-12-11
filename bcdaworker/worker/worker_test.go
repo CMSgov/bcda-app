@@ -686,7 +686,7 @@ func (s *WorkerTestSuite) TestProcessJobUpdateJobCheckStatus() {
 		ResourceType:   "ExplanationOfBenefit",
 		BBBasePath:     constants.TestFHIRPath,
 	}
-	r := &repository.MockRepository{}
+	r := &repository.MockWorkerRepository{}
 	defer r.AssertExpectations(s.T())
 	r.On("GetACOByUUID", testUtils.CtxMatcher, j.ACOID).Return(s.testACO, nil)
 
@@ -717,7 +717,7 @@ func (s *WorkerTestSuite) TestProcessJobACOUUID() {
 		BBBasePath:     constants.TestFHIRPath,
 	}
 
-	r := &repository.MockRepository{}
+	r := &repository.MockWorkerRepository{}
 	defer r.AssertExpectations(s.T())
 	r.On("GetACOByUUID", testUtils.CtxMatcher, j.ACOID).Return(nil, repository.ErrJobNotFound)
 	w := &worker{r: r, cfg: s.w.cfg}
@@ -960,7 +960,7 @@ func (s *WorkerTestSuite) TestCheckJobCompleteAndCleanup() {
 			assert.NoError(t, f.Close())
 
 			j := &models.Job{ID: jobID, Status: tt.status, JobCount: tt.jobCount}
-			repository := &repository.MockRepository{}
+			repository := &repository.MockWorkerRepository{}
 			defer repository.AssertExpectations(t)
 			repository.On("GetJobByID", testUtils.CtxMatcher, jobID).Return(j, nil)
 
@@ -990,7 +990,7 @@ func (s *WorkerTestSuite) TestCheckJobCompleteAndCleanup_OverFailThreshold() {
 	s.T().Run("Job is over fail threshold", func(t *testing.T) {
 		s.T().Setenv("EXPORT_FAIL_PCT", "10")
 		j := &models.Job{ID: 1, Status: models.JobStatusPending, JobCount: 10}
-		repo := &repository.MockRepository{}
+		repo := &repository.MockWorkerRepository{}
 		repo.On("GetJobByID", mock.Anything, j.ID).Return(j, nil)
 		repo.On("GetJobKeyCount", mock.Anything, j.ID).Return(10, 2, nil)
 		repo.On("UpdateJobStatus", mock.Anything, j.ID, models.JobStatusFailed).Return(nil)
@@ -1003,7 +1003,7 @@ func (s *WorkerTestSuite) TestCheckJobCompleteAndCleanup_OverFailThreshold() {
 	s.T().Run("EXPORT_FAIL_PCT is not set", func(t *testing.T) {
 		s.T().Setenv("EXPORT_FAIL_PCT", "")
 		j := &models.Job{ID: 1, Status: models.JobStatusPending, JobCount: 10}
-		repo := &repository.MockRepository{}
+		repo := &repository.MockWorkerRepository{}
 		repo.On("GetJobByID", mock.Anything, j.ID).Return(j, nil)
 		repo.On("GetJobKeyCount", mock.Anything, j.ID).Return(10, 2, nil)
 
@@ -1015,7 +1015,7 @@ func (s *WorkerTestSuite) TestCheckJobCompleteAndCleanup_OverFailThreshold() {
 	s.T().Run("EXPORT_FAIL_PCT is set to invalid value", func(t *testing.T) {
 		s.T().Setenv("EXPORT_FAIL_PCT", "cant-convert-to-int")
 		j := &models.Job{ID: 1, Status: models.JobStatusPending, JobCount: 10}
-		repo := &repository.MockRepository{}
+		repo := &repository.MockWorkerRepository{}
 		repo.On("GetJobByID", mock.Anything, j.ID).Return(j, nil)
 		repo.On("GetJobKeyCount", mock.Anything, j.ID).Return(10, 2, nil)
 
@@ -1037,7 +1037,7 @@ func isTerminalStatus(status models.JobStatus) bool {
 
 func (s *WorkerTestSuite) TestValidateJob() {
 	ctx := context.Background()
-	r := &repository.MockRepository{}
+	r := &repository.MockWorkerRepository{}
 	w := &worker{r: r, cfg: s.w.cfg}
 
 	noBasePath := worker_types.JobEnqueueArgs{ID: int(testUtils.CryptoRandInt31())}
@@ -1121,7 +1121,7 @@ func (s *WorkerTestSuite) TestValidateJob() {
 }
 
 func (s *WorkerTestSuite) TestCreateJobKeys() {
-	repo := &repository.MockRepository{}
+	repo := &repository.MockWorkerRepository{}
 	repo.On("CreateJobKeys", testUtils.CtxMatcher, mock.Anything).Return(nil)
 	repo.On("GetJobByID", testUtils.CtxMatcher, uint(1)).Return(&models.Job{Status: models.JobStatusCompleted}, nil)
 
@@ -1135,7 +1135,7 @@ func (s *WorkerTestSuite) TestCreateJobKeys() {
 }
 
 func (s *WorkerTestSuite) TestCreateJobKeys_CreateJobKeysError() {
-	r := &repository.MockRepository{}
+	r := &repository.MockWorkerRepository{}
 
 	keys := []models.JobKey{
 		{JobID: 1, FileName: models.BlankFileName, ResourceType: "Patient"},
