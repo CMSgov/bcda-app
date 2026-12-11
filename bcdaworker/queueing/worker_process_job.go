@@ -3,6 +3,7 @@ package queueing
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"time"
 
 	"github.com/CMSgov/bcda-app/bcda/constants"
@@ -125,15 +126,29 @@ func handleSubjobFailure(ctx context.Context, repo *postgres.Repository, logger 
 		return err
 	}
 
-	jobKey := models.JobKey{
-		JobID:        jobID,
-		QueJobID:     &subjob.ID,
-		FileName:     constants.SubJobFailureFileName,
-		ResourceType: subjob.Args.ResourceType,
-	}
-	err = repo.CreateJobKey(ctx, jobKey)
-	if err != nil {
+	// see if a blank key already exists for this subjob, if so we dont want to create a failure one
+	// each subjob should have one max "finalized" job_key (ie a blank, failure, or successfull file)
+	// and can additionally have a an -errors file as well
+	foundJobKey, err := repo.GetJobKey(ctx, jobID, subjob.ID)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) { // unexpected err
 		return err
+	} else if errors.Is(err, sql.ErrNoRows) { // no job_key exists, create one
+		jobKey := models.JobKey{
+			JobID:        jobID,
+			QueJobID:     &subjob.ID,
+			FileName:     constants.SubJobFailureFileName,
+			ResourceType: subjob.Args.ResourceType,
+		}
+		err = repo.CreateJobKey(ctx, jobKey)
+		if err != nil {
+			return err
+		}
+	} else if foundJobKey != nil && foundJobKey.FileName == models.BlankFileName { // update job key to indicate failure
+		foundJobKey.FileName = constants.SubJobFailureFileName
+		err = repo.UpdateJobKey(ctx, foundJobKey)
+		if err != nil {
+			return err
+		}
 	}
 
 	return nil
