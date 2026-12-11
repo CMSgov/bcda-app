@@ -3,6 +3,7 @@ package queueing
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"os"
 	"testing"
@@ -17,6 +18,7 @@ import (
 	"github.com/CMSgov/bcda-app/bcda/service"
 	"github.com/CMSgov/bcda-app/bcda/testUtils"
 	"github.com/CMSgov/bcda-app/bcdaworker/queueing/worker_types"
+	"github.com/CMSgov/bcda-app/bcdaworker/repository"
 	"github.com/CMSgov/bcda-app/conf"
 	"github.com/CMSgov/bcda-app/db"
 	"github.com/CMSgov/bcda-app/log"
@@ -27,6 +29,7 @@ import (
 	"github.com/riverqueue/river/rivertype"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
 	"github.com/testcontainers/testcontainers-go"
@@ -265,4 +268,100 @@ func (s *ProcessJobTestSuite) TestWork_MaxAttempts_FailsOnProcessing() {
 	failureJobkey, err := repo.GetJobKey(s.T().Context(), jobID, constants.SubJobFailureFileName)
 	require.NoError(s.T(), err)
 	require.NotEmpty(s.T(), failureJobkey)
+}
+
+func (s *ProcessJobTestSuite) TestHandleSubjobFailure() {
+	// happy path is covered in above TestWork tests
+
+	subjob := &river.Job[worker_types.JobEnqueueArgs]{
+		JobRow: &rivertype.JobRow{
+			ID:      100,
+			Attempt: constants.WorkerMaxRetries,
+		},
+		Args: worker_types.JobEnqueueArgs{
+			ID:           1,
+			ResourceType: "test-resource",
+		},
+	}
+	parentJobID := uint(subjob.Args.ID)
+	subjobID := int64(subjob.ID)
+
+	s.T().Run("Unexpected DB error", func(t *testing.T) {
+		repo := &repository.MockWorkerRepository{}
+		repo.On("GetJobKey", mock.Anything, parentJobID, subjobID).Return(nil, errors.New("unexpected DB error"))
+
+		err := handleSubjobFailure(context.Background(), repo, logrus.New(), subjob)
+		assert.Error(t, err)
+	})
+
+	s.T().Run("no JobKey found", func(t *testing.T) {
+		repo := &repository.MockWorkerRepository{}
+		repo.On("GetJobKey", mock.Anything, parentJobID, subjobID).Return(nil, repository.ErrJobKeyNotFound)
+		repo.On("CreateJobKey", mock.Anything, models.JobKey{
+			JobID:        1,
+			QueJobID:     &subjobID,
+			FileName:     constants.SubJobFailureFileName,
+			ResourceType: subjob.Args.ResourceType,
+		}).Return(nil)
+
+		err := handleSubjobFailure(context.Background(), repo, logrus.New(), subjob)
+		assert.NoError(t, err)
+	})
+
+	s.T().Run("no JobKey found, error on CreateJobKey returns err", func(t *testing.T) {
+		repo := &repository.MockWorkerRepository{}
+		repo.On("GetJobKey", mock.Anything, parentJobID, subjobID).Return(nil, repository.ErrJobKeyNotFound)
+		repo.On("CreateJobKey", mock.Anything, mock.Anything).Return(errors.New("create failed"))
+
+		err := handleSubjobFailure(context.Background(), repo, logrus.New(), subjob)
+		assert.Error(t, err)
+	})
+
+	s.T().Run("JobKey with blank file name found, updates existing", func(t *testing.T) {
+		existingJobKey := &models.JobKey{
+			JobID:        1,
+			QueJobID:     &subjobID,
+			FileName:     models.BlankFileName,
+			ResourceType: subjob.Args.ResourceType,
+		}
+
+		repo := &repository.MockWorkerRepository{}
+		repo.On("GetJobKey", mock.Anything, parentJobID, subjobID).Return(existingJobKey, nil)
+		existingJobKey.FileName = constants.SubJobFailureFileName
+		repo.On("UpdateJobKey", mock.Anything, existingJobKey).Return(nil)
+
+		err := handleSubjobFailure(context.Background(), repo, logrus.New(), subjob)
+		assert.NoError(t, err)
+	})
+
+	s.T().Run("JobKey with blank file name found, error on UpdateJobKey returns err", func(t *testing.T) {
+		existingJobKey := &models.JobKey{
+			JobID:        1,
+			QueJobID:     &subjobID,
+			FileName:     models.BlankFileName,
+			ResourceType: subjob.Args.ResourceType,
+		}
+
+		repo := &repository.MockWorkerRepository{}
+		repo.On("GetJobKey", mock.Anything, parentJobID, subjobID).Return(existingJobKey, nil)
+		repo.On("UpdateJobKey", mock.Anything, mock.Anything).Return(errors.New("update failed"))
+
+		err := handleSubjobFailure(context.Background(), repo, logrus.New(), subjob)
+		assert.Error(t, err)
+	})
+
+	s.T().Run("JobKey with successfull filename found, do nothing", func(t *testing.T) {
+		existingJobKey := &models.JobKey{
+			JobID:        1,
+			QueJobID:     &subjobID,
+			FileName:     fmt.Sprintf("%s.ndjson", uuid.NewRandom().String()),
+			ResourceType: subjob.Args.ResourceType,
+		}
+
+		repo := &repository.MockWorkerRepository{}
+		repo.On("GetJobKey", mock.Anything, parentJobID, subjobID).Return(existingJobKey, nil)
+
+		err := handleSubjobFailure(context.Background(), repo, logrus.New(), subjob)
+		assert.NoError(t, err)
+	})
 }

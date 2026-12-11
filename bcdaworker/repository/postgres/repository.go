@@ -241,6 +241,43 @@ func (r *Repository) GetJobKey(ctx context.Context, jobID uint, qjobID int64) (*
 	return jk, nil
 }
 
+func (r *Repository) UpdateJobKey(ctx context.Context, jobKey models.JobKey) error {
+	if jobKey.ID == 0 || jobKey.JobID == 0 || jobKey.QueJobID == nil {
+		return errors.New("ID, JobID, and QueJobID must all be set in order to update a job_key")
+	}
+
+	ub := sqlFlavor.NewUpdateBuilder().Update("job_keys")
+	ub.Set(
+		ub.Assign("updated_at", sqlbuilder.Raw("NOW()")),
+		ub.Assign("resource_type", jobKey.ResourceType),
+		ub.Assign("file_name", jobKey.FileName),
+		ub.Assign("benes_with_data", jobKey.BenesWithData),
+		ub.Assign("benes_retrieved_percent", jobKey.BenesRetrievedPercent),
+	)
+	ub.Where(
+		ub.Equal("id", jobKey.ID),
+		ub.Equal("job_id", jobKey.JobID),
+		ub.Equal("que_job_id", *jobKey.QueJobID),
+	)
+
+	query, args := ub.Build()
+	result, err := r.ExecContext(ctx, query, args...)
+	if err != nil {
+		return err
+	}
+
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if affected == 0 {
+		return repository.ErrJobKeyNotUpdated
+	}
+
+	return nil
+}
+
 func (r *Repository) updateJob(ctx context.Context, clauses map[string]interface{}, fieldAndValues map[string]interface{}) error {
 	ub := sqlFlavor.NewUpdateBuilder().Update("jobs")
 	ub.Set(ub.Assign("updated_at", sqlbuilder.Raw("NOW()")))

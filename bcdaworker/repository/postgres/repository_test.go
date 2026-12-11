@@ -249,6 +249,43 @@ func (r *RepositoryTestSuite) TestJobKeyMethods() {
 	assert.Equal(20, jobKey2.BenesWithData)
 	assert.Equal(50, jobKey2.BenesRetrievedPercent)
 
+	// verify proper error is returned when no job_key found
 	_, err = r.repository.GetJobKey(ctx, jobID, -1)
 	assert.EqualError(err, repository.ErrJobKeyNotFound.Error())
+
+	// verify UpdateJobKey methods
+	err = r.repository.UpdateJobKey(ctx, models.JobKey{})
+	assert.ErrorContains(err, "ID, JobID, and QueJobID must all be set in order to update a job_key")
+	err = r.repository.UpdateJobKey(ctx, models.JobKey{ID: 1})
+	assert.ErrorContains(err, "ID, JobID, and QueJobID must all be set in order to update a job_key")
+	err = r.repository.UpdateJobKey(ctx, models.JobKey{ID: 1, JobID: 1})
+	assert.ErrorContains(err, "ID, JobID, and QueJobID must all be set in order to update a job_key")
+
+	initJK := models.JobKey{
+		ID:                    1,
+		JobID:                 1,
+		QueJobID:              &queJobID,
+		FileName:              "test.ndjson",
+		ResourceType:          "ExplanationOfBenefit",
+		BenesWithData:         10,
+		BenesRetrievedPercent: 100,
+	}
+	assert.NoError(r.repository.CreateJobKey(ctx, initJK))
+	updatedJobKey, err := r.repository.GetJobKey(ctx, initJK.JobID, *initJK.QueJobID)
+	assert.NoError(err)
+	updateJK := initJK
+	updateJK.ID = updatedJobKey.ID
+	updateJK.FileName = "updated.ndjson"
+	updateJK.ResourceType = "Claim"
+	updateJK.BenesWithData = 20
+	updateJK.BenesRetrievedPercent = 50
+	assert.NoError(r.repository.UpdateJobKey(ctx, updateJK))
+
+	// verify the update was successful
+	expectantJK, err := r.repository.GetJobKey(ctx, initJK.JobID, *initJK.QueJobID)
+	assert.NoError(err)
+	assert.Equal("updated.ndjson", expectantJK.FileName)
+	assert.Equal("Claim", expectantJK.ResourceType)
+	assert.Equal(20, expectantJK.BenesWithData)
+	assert.Equal(50, expectantJK.BenesRetrievedPercent)
 }

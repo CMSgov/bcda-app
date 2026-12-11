@@ -11,6 +11,7 @@ import (
 	"github.com/CMSgov/bcda-app/bcda/service"
 	"github.com/CMSgov/bcda-app/bcda/utils"
 	"github.com/CMSgov/bcda-app/bcdaworker/queueing/worker_types"
+	"github.com/CMSgov/bcda-app/bcdaworker/repository"
 	"github.com/CMSgov/bcda-app/bcdaworker/repository/postgres"
 	"github.com/CMSgov/bcda-app/bcdaworker/worker"
 	"github.com/CMSgov/bcda-app/log"
@@ -118,7 +119,7 @@ func (w *JobWorker) Work(ctx context.Context, rjob *river.Job[worker_types.JobEn
 	}
 }
 
-func handleSubjobFailure(ctx context.Context, repo *postgres.Repository, logger logrus.FieldLogger, subjob *river.Job[worker_types.JobEnqueueArgs]) error {
+func handleSubjobFailure(ctx context.Context, repo repository.Repository, logger logrus.FieldLogger, subjob *river.Job[worker_types.JobEnqueueArgs]) error {
 	logger.Error("subjob errors: %v", subjob.Errors)
 
 	jobID, err := safecast.ToUint(subjob.Args.ID)
@@ -130,24 +131,24 @@ func handleSubjobFailure(ctx context.Context, repo *postgres.Repository, logger 
 	// each subjob should have one max "finalized" job_key (ie a blank, failure, or successfull file)
 	// and can additionally have a an -errors file as well
 	foundJobKey, err := repo.GetJobKey(ctx, jobID, subjob.ID)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) { // unexpected err
-		return err
-	} else if errors.Is(err, sql.ErrNoRows) { // no job_key exists, create one
+	if errors.Is(err, repository.ErrJobKeyNotFound) { // no job_key exists, create one
 		jobKey := models.JobKey{
 			JobID:        jobID,
 			QueJobID:     &subjob.ID,
 			FileName:     constants.SubJobFailureFileName,
 			ResourceType: subjob.Args.ResourceType,
 		}
-		err = repo.CreateJobKey(ctx, jobKey)
-		if err != nil {
-			return err
+		createErr := repo.CreateJobKey(ctx, jobKey)
+		if createErr != nil {
+			return createErr
 		}
-	} else if foundJobKey != nil && foundJobKey.FileName == models.BlankFileName { // update job key to indicate failure
+	} else if err != nil { // unexpected err
+		return err
+	} else if foundJobKey != nil && foundJobKey.FileName == models.BlankFileName { // update foundJobKey to indicate failure
 		foundJobKey.FileName = constants.SubJobFailureFileName
-		err = repo.UpdateJobKey(ctx, foundJobKey)
-		if err != nil {
-			return err
+		updateErr := repo.UpdateJobKey(ctx, *foundJobKey)
+		if updateErr != nil {
+			return updateErr
 		}
 	}
 
