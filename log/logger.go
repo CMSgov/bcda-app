@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"regexp"
 	"time"
 
 	"github.com/CMSgov/bcda-app/bcda/constants"
@@ -22,6 +23,7 @@ var (
 
 	Worker logrus.FieldLogger = defaultFieldLogger("worker")
 	Health logrus.FieldLogger = defaultFieldLogger("health")
+	mbiRex                    = regexp.MustCompile(`[1-9][a-zA-Z][a-zA-Z0-9][0-9]-?[a-zA-Z][a-zA-Z0-9][0-9]-?[a-zA-Z]{2}[0-9]{2}`)
 )
 
 // setup global access to loggers, overwrite default logger
@@ -46,11 +48,15 @@ func newFieldLogger(application, logType string) logrus.FieldLogger {
 
 func newLogger() *logrus.Logger {
 	logger := logrus.New()
+
 	// Disable the HTML escape so we get the raw URLs
-	logger.SetFormatter(&logrus.JSONFormatter{
+	defaultFormatter := &logrus.JSONFormatter{
 		DisableHTMLEscape: true,
 		TimestampFormat:   time.RFC3339Nano,
-	})
+	}
+
+	wrapperFormatter := NewFormatterWrapper(defaultFormatter, constants.SensitiveValueRedacted, mbiRex)
+	logger.SetFormatter(wrapperFormatter)
 	logger.SetReportCaller(true)
 	return logger
 }
@@ -58,10 +64,13 @@ func newLogger() *logrus.Logger {
 // default logger, always available, outputs to stdout
 func defaultFieldLogger(logType string) logrus.FieldLogger {
 	logger := logrus.New()
-	logger.SetFormatter(&logrus.JSONFormatter{
+	defaultFormatter := &logrus.JSONFormatter{
 		DisableHTMLEscape: true,
 		TimestampFormat:   time.RFC3339Nano,
-	})
+	}
+
+	wrapperFormatter := NewFormatterWrapper(defaultFormatter, constants.SensitiveValueRedacted, mbiRex)
+	logger.SetFormatter(wrapperFormatter)
 	logger.SetReportCaller(true)
 	fields := defaultFields("default")
 	fields["log_type"] = logType
@@ -175,4 +184,42 @@ func WriteInfoWithFields(ctx context.Context, msg string, fields logrus.Fields) 
 
 	nCtx := context.WithValue(ctx, CtxLoggerKey, &StructuredLoggerEntry{Logger: logger})
 	return nCtx, logger
+}
+
+/*
+FormatterWrapper will wrap the default logrus formatter so that data is serialized and sanitized before written to logs.
+This prevents sensitive values from being written to logs. NewFormatterWrapper(...) accepts a list of regex that can be used to
+check for sensitive values.
+*/
+type FormatterWrapper struct {
+	defaultFormatter logrus.Formatter
+	patterns         []*regexp.Regexp
+	replacement      []byte
+}
+
+func NewFormatterWrapper(formatter logrus.Formatter, replacement string, patterns ...*regexp.Regexp) *FormatterWrapper {
+	if formatter == nil {
+		formatter = &logrus.JSONFormatter{}
+	}
+	if replacement == "" {
+		replacement = constants.SensitiveValueRedacted
+	}
+	return &FormatterWrapper{
+		defaultFormatter: formatter,
+		patterns:         patterns,
+		replacement:      []byte(replacement),
+	}
+}
+
+func (f *FormatterWrapper) Format(entry *logrus.Entry) ([]byte, error) {
+	out, err := f.defaultFormatter.Format(entry)
+	if err != nil {
+		return nil, err
+	}
+
+	scrubbed := append([]byte(nil), out...)
+	for _, p := range f.patterns {
+		scrubbed = p.ReplaceAll(scrubbed, f.replacement)
+	}
+	return scrubbed, nil
 }

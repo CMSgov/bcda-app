@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"strings"
 	"testing"
 
 	"github.com/CMSgov/bcda-app/bcda/constants"
@@ -14,7 +15,11 @@ import (
 	"github.com/sirupsen/logrus"
 	"github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
+
+// this is a synth MBI
+var m = "1SY2C00AA00"
 
 func TestLoggers_ToSTDOut(t *testing.T) {
 	env := uuid.New()
@@ -193,4 +198,129 @@ func TestSlogLogger(t *testing.T) {
 	assert.Equal(t, environment, logJson["environment"])
 	assert.Equal(t, "bcda", logJson["source_app"])
 	assert.Equal(t, constants.Version, logJson["version"])
+}
+
+func newTestLogger(f logrus.Formatter) (*logrus.Logger, *bytes.Buffer) {
+	var buf bytes.Buffer
+	l := logrus.New()
+	l.SetOutput(&buf)
+	l.SetFormatter(f)
+	return l, &buf
+}
+
+func TestFormatterWrapper_Loggers(t *testing.T) {
+	f := NewFormatterWrapper(&logrus.JSONFormatter{}, constants.SensitiveValueRedacted, mbiRex)
+	var dl *logrus.Logger
+
+	switch v := defaultFieldLogger("").(type) {
+	case *logrus.Logger:
+		dl = v
+	case *logrus.Entry:
+		dl = v.Logger
+	default:
+		dl = logrus.StandardLogger()
+	}
+
+	dl.SetFormatter(f)
+
+	l := newLogger()
+	l.SetFormatter(f)
+
+	var buf bytes.Buffer
+	tests := []struct {
+		name      string
+		logger    *logrus.Logger
+		buf       *bytes.Buffer
+		fields    logrus.Fields
+		msg       string
+		sanitized bool
+	}{
+		{"newLogger test", l, &buf, logrus.Fields{"newlogger data field": m}, "info", true},
+		{"newLogger no sensitive data", l, &buf, logrus.Fields{"newlogger data field": "1SY2C-00AA00"}, "info", false},
+		{"newLogger mbi in msg field", l, &buf, logrus.Fields{"newlogger data field": "non sensitive data"}, m, true},
+		{"newLogger mbi in msg and data field", l, &buf, logrus.Fields{"newlogger data field": m}, m, true},
+		{"defaultLogger test", dl, &buf, logrus.Fields{"default data field": m}, "", true},
+		{"defaultLogger no sensitive data", dl, &buf, logrus.Fields{"default data field": "1SY2C-00AA00"}, "info", false},
+		{"defaultLogger mbi in msg field", dl, &buf, logrus.Fields{"default data field": "non sensitive data"}, m, true},
+		{"defaultLogger mbi in msg and data field", dl, &buf, logrus.Fields{"default data field": m}, m, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			buf.Reset()
+			tt.logger.SetOutput(&buf)
+			tt.logger.WithFields(tt.fields).Info(tt.msg)
+
+			v := json.Valid(buf.Bytes())
+			require.True(t, v)
+
+			var expected map[string]interface{}
+			err := json.Unmarshal(buf.Bytes(), &expected)
+			require.NoError(t, err)
+
+			var hasSanitized bool
+			for _, v := range expected {
+				switch v := v.(type) {
+				case string:
+					if tt.sanitized {
+						// check sensitive value not in logs
+						if strings.Contains(v, m) {
+							assert.Fail(t, "sensitive value found in log entry")
+						}
+						// check replacement string exists
+						if strings.Contains(v, constants.SensitiveValueRedacted) {
+							hasSanitized = true
+						}
+					} else {
+						// if no sensitive data, no replacement string should be present
+						require.NotContains(t, v, constants.SensitiveValueRedacted)
+					}
+
+				default:
+					break
+				}
+
+			}
+			// make sure sanitized replacement string has been written
+			if tt.sanitized {
+				require.True(t, hasSanitized)
+			}
+
+		})
+	}
+}
+
+func TestFormatterWrapper_New(t *testing.T) {
+	f := NewFormatterWrapper(&logrus.JSONFormatter{}, constants.SensitiveValueRedacted, mbiRex)
+	l, buf := newTestLogger(f)
+	l.WithFields(logrus.Fields{"data field": "1SY2C00AA00"}).Info("mbi posted in msg field 1SY2C00AA00")
+
+	v := json.Valid(buf.Bytes())
+	require.True(t, v)
+	var expected map[string]interface{}
+	err := json.Unmarshal(buf.Bytes(), &expected)
+	require.NoError(t, err)
+
+	require.Equal(t, expected["data field"], constants.SensitiveValueRedacted)
+	require.Contains(t, expected["msg"], constants.SensitiveValueRedacted)
+}
+
+func TestSerializedFormatter_NestedStruct(t *testing.T) {
+	f := NewFormatterWrapper(&logrus.JSONFormatter{}, constants.SensitiveValueRedacted, mbiRex)
+	l, buf := newTestLogger(f)
+	type testlog struct {
+		Foo string `json:"foo"`
+		MBI string `json:"mbi"`
+	}
+
+	l.WithField("creds", testlog{Foo: "a test value", MBI: "to be sanitized value " + m}).Info("request started")
+
+	var actual struct {
+		TestLog testlog `json:"creds"`
+	}
+	err := json.Unmarshal(buf.Bytes(), &actual)
+	require.NoError(t, err)
+
+	assert.Contains(t, actual.TestLog.MBI, constants.SensitiveValueRedacted)
+	assert.Equal(t, actual.TestLog.Foo, "a test value")
+
 }
