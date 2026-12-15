@@ -742,14 +742,26 @@ func TestProcessJob_ExportDirPermissions(t *testing.T) {
 	fhirPayloadDir := filepath.Join(baseDir, "fhir_payload")
 	fhirTempDir := filepath.Join(baseDir, "fhir_temp")
 
-	t.Setenv("SHARED_EXPORT_STAGING_DIR", sharedStagingDir)
-	t.Setenv("SHARED_EXPORT_DIR", sharedExportDir)
-	t.Setenv("FHIR_STAGING_DIR", fhirStagingDir)
-	t.Setenv("FHIR_PAYLOAD_DIR", fhirPayloadDir)
-	t.Setenv("FHIR_TEMP_DIR", fhirTempDir)
-	t.Setenv("BB_CLIENT_CERT_FILE", "../../shared_files/decrypted/bfd-dev-test-cert.pem")
-	t.Setenv("BB_CLIENT_KEY_FILE", "../../shared_files/decrypted/bfd-dev-test-key.pem")
-	t.Setenv("BB_CLIENT_CA_FILE", "../../shared_files/localhost.crt")
+	setConfEnv := func(key, val string) {
+		prev, ok := conf.LookupEnv(key)
+		t.Cleanup(func() {
+			if ok {
+				conf.SetEnv(t, key, prev)
+			} else {
+				conf.UnsetEnv(t, key)
+			}
+		})
+		conf.SetEnv(t, key, val)
+	}
+
+	setConfEnv("SHARED_EXPORT_STAGING_DIR", sharedStagingDir)
+	setConfEnv("SHARED_EXPORT_DIR", sharedExportDir)
+	setConfEnv("FHIR_STAGING_DIR", fhirStagingDir)
+	setConfEnv("FHIR_PAYLOAD_DIR", fhirPayloadDir)
+	setConfEnv("FHIR_TEMP_DIR", fhirTempDir)
+	setConfEnv("BB_CLIENT_CERT_FILE", "../../shared_files/decrypted/bfd-dev-test-cert.pem")
+	setConfEnv("BB_CLIENT_KEY_FILE", "../../shared_files/decrypted/bfd-dev-test-key.pem")
+	setConfEnv("BB_CLIENT_CA_FILE", "../../shared_files/localhost.crt")
 
 	cfg := service.Config{
 		ACOConfigs: []service.ACOConfig{
@@ -760,38 +772,43 @@ func TestProcessJob_ExportDirPermissions(t *testing.T) {
 	}
 	require.NoError(t, cfg.ComputeFields())
 
+	prevLogger := client.GetLogger()
 	client.SetLogger(log.Worker)
+	t.Cleanup(func() { client.SetLogger(prevLogger) })
+
 	ctx := context.WithValue(context.Background(), log.CtxLoggerKey, &log.StructuredLoggerEntry{Logger: log.Worker})
+
+	type expectedDir struct {
+		path string
+		perm os.FileMode
+	}
 
 	tests := []struct {
 		name             string
 		cmsID            string
 		requestingSystem string
 		jobID            int
-		expectedDirs     []string
-		expectedPerm     os.FileMode
+		expectedDirs     []expectedDir
 	}{
 		{
-			name:             "shared export creates 0755 directories",
+			name:             "shared export creates 0755 payload directories and 0744 staging directory",
 			cmsID:            "DPC-1",
 			requestingSystem: "dpc",
 			jobID:            9001,
-			expectedDirs: []string{
-				filepath.Join(sharedStagingDir, "9001"),
-				filepath.Join(sharedExportDir, "dpc"),
-				filepath.Join(sharedExportDir, "dpc", "9001"),
+			expectedDirs: []expectedDir{
+				{path: filepath.Join(sharedStagingDir, "9001"), perm: 0744},
+				{path: filepath.Join(sharedExportDir, "dpc"), perm: 0755},
+				{path: filepath.Join(sharedExportDir, "dpc", "9001"), perm: 0755},
 			},
-			expectedPerm: 0755,
 		},
 		{
 			name:  "non-shared export creates 0744 directories",
 			cmsID: "A1B2C",
 			jobID: 9002,
-			expectedDirs: []string{
-				filepath.Join(fhirStagingDir, "9002"),
-				filepath.Join(fhirPayloadDir, "9002"),
+			expectedDirs: []expectedDir{
+				{path: filepath.Join(fhirStagingDir, "9002"), perm: 0744},
+				{path: filepath.Join(fhirPayloadDir, "9002"), perm: 0744},
 			},
-			expectedPerm: 0744,
 		},
 	}
 
@@ -823,9 +840,9 @@ func TestProcessJob_ExportDirPermissions(t *testing.T) {
 			assert.ErrorContains(t, err, "unsupported resource type requested")
 
 			for _, dir := range tt.expectedDirs {
-				info, statErr := os.Stat(dir)
+				info, statErr := os.Stat(dir.path)
 				require.NoError(t, statErr)
-				assert.Equal(t, tt.expectedPerm, info.Mode().Perm(), "unexpected permissions for %s", dir)
+				assert.Equal(t, dir.perm, info.Mode().Perm(), "unexpected permissions for %s", dir.path)
 			}
 		})
 	}
