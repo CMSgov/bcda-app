@@ -734,8 +734,8 @@ func (s *WorkerTestSuite) TestCreateDir() {
 	assert.NoError(s.T(), err)
 }
 
-func TestProcessJob_ExportDirPermissions(t *testing.T) {
-	baseDir := t.TempDir()
+func (s *WorkerTestSuite) TestProcessJob_ExportDirPermissions() {
+	baseDir := s.T().TempDir()
 	sharedStagingDir := filepath.Join(baseDir, "staging")
 	sharedExportDir := filepath.Join(baseDir, "export")
 	fhirStagingDir := filepath.Join(baseDir, "fhir_staging")
@@ -744,14 +744,14 @@ func TestProcessJob_ExportDirPermissions(t *testing.T) {
 
 	setConfEnv := func(key, val string) {
 		prev, ok := conf.LookupEnv(key)
-		t.Cleanup(func() {
+		s.T().Cleanup(func() {
 			if ok {
-				conf.SetEnv(t, key, prev)
+				conf.SetEnv(s.T(), key, prev)
 			} else {
-				conf.UnsetEnv(t, key)
+				conf.UnsetEnv(s.T(), key)
 			}
 		})
-		conf.SetEnv(t, key, val)
+		conf.SetEnv(s.T(), key, val)
 	}
 
 	setConfEnv("SHARED_EXPORT_STAGING_DIR", sharedStagingDir)
@@ -759,9 +759,6 @@ func TestProcessJob_ExportDirPermissions(t *testing.T) {
 	setConfEnv("FHIR_STAGING_DIR", fhirStagingDir)
 	setConfEnv("FHIR_PAYLOAD_DIR", fhirPayloadDir)
 	setConfEnv("FHIR_TEMP_DIR", fhirTempDir)
-	setConfEnv("BB_CLIENT_CERT_FILE", "../../shared_files/decrypted/bfd-dev-test-cert.pem")
-	setConfEnv("BB_CLIENT_KEY_FILE", "../../shared_files/decrypted/bfd-dev-test-key.pem")
-	setConfEnv("BB_CLIENT_CA_FILE", "../../shared_files/localhost.crt")
 
 	cfg := service.Config{
 		ACOConfigs: []service.ACOConfig{
@@ -770,13 +767,7 @@ func TestProcessJob_ExportDirPermissions(t *testing.T) {
 		},
 		RunoutConfig: service.RunoutConfig{ClaimThruDate: "2025-12-31"},
 	}
-	require.NoError(t, cfg.ComputeFields())
-
-	prevLogger := client.GetLogger()
-	client.SetLogger(log.Worker)
-	t.Cleanup(func() { client.SetLogger(prevLogger) })
-
-	ctx := context.WithValue(context.Background(), log.CtxLoggerKey, &log.StructuredLoggerEntry{Logger: log.Worker})
+	require.NoError(s.T(), cfg.ComputeFields())
 
 	type expectedDir struct {
 		path string
@@ -813,7 +804,7 @@ func TestProcessJob_ExportDirPermissions(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
+		s.T().Run(tt.name, func(t *testing.T) {
 			acoID := uuid.NewRandom()
 			j := models.Job{
 				ID:     uint(tt.jobID), // #nosec G115 -- test constant
@@ -836,7 +827,7 @@ func TestProcessJob_ExportDirPermissions(t *testing.T) {
 				BBBasePath:       constants.TestFHIRPath,
 			}
 
-			err := w.ProcessJob(ctx, 1, j, jobArgs)
+			err := w.ProcessJob(s.logctx, 1, j, jobArgs)
 			assert.ErrorContains(t, err, "unsupported resource type requested")
 
 			for _, dir := range tt.expectedDirs {
