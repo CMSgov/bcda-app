@@ -107,11 +107,14 @@ func (w *worker) ProcessJob(ctx context.Context, queJobID int64, job models.Job,
 
 	jobID := strconv.Itoa(jobArgs.ID)
 	var tempJobPath, stagingPath, payloadPath string
+	var dirPerm os.FileMode = 0744
 	//temp Job path is not dependent upon the directory. Using a UUID for a directory string prevents race conditions.
 	tempJobPath = fmt.Sprintf("%s/%s", conf.GetEnv("FHIR_TEMP_DIR"), uuid.NewRandom())
 	if w.cfg.IsSharedExportModel(jobArgs.CMSID) {
 		stagingPath = fmt.Sprintf("%s/%s", conf.GetEnv("SHARED_EXPORT_STAGING_DIR"), jobID)
 		payloadPath = fmt.Sprintf("%s/%s/%s", conf.GetEnv("SHARED_EXPORT_DIR"), jobArgs.RequestingSystem, jobID)
+		// S3 Files consumers mount the shared bucket read-only with non-root UIDs and need 0755 to traverse <RequestingSystem>/<jobID>.
+		dirPerm = 0755
 	} else {
 		stagingPath = fmt.Sprintf("%s/%s", conf.GetEnv("FHIR_STAGING_DIR"), jobID)
 		payloadPath = fmt.Sprintf("%s/%s", conf.GetEnv("FHIR_PAYLOAD_DIR"), jobID)
@@ -123,13 +126,13 @@ func (w *worker) ProcessJob(ctx context.Context, queJobID int64, job models.Job,
 	}
 	defer os.RemoveAll(tempJobPath)
 
-	if err = utils.CreateDir(stagingPath); err != nil {
+	if err = utils.CreateDirWithPerm(stagingPath, dirPerm); err != nil {
 		return fmt.Errorf("processJob: could not create FHIR staging path directory for jobID %s, err: %w", jobID, err)
 	}
 
 	// Create directory for job results.
 	// This will be used in the clean up later to move over processed files.
-	if err = utils.CreateDir(payloadPath); err != nil {
+	if err = utils.CreateDirWithPerm(payloadPath, dirPerm); err != nil {
 		return fmt.Errorf("processJob: could not create FHIR payload path directory, err: %w", err)
 	}
 
