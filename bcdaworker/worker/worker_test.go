@@ -13,6 +13,7 @@ import (
 	"math"
 	"math/big"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -731,6 +732,103 @@ func (s *WorkerTestSuite) TestCreateDir() {
 	assert.Error(s.T(), err)
 	err = utils.CreateDir("2") //fine
 	assert.NoError(s.T(), err)
+}
+
+func TestProcessJob_ExportDirPermissions(t *testing.T) {
+	baseDir := t.TempDir()
+	sharedStagingDir := filepath.Join(baseDir, "staging")
+	sharedExportDir := filepath.Join(baseDir, "export")
+	fhirStagingDir := filepath.Join(baseDir, "fhir_staging")
+	fhirPayloadDir := filepath.Join(baseDir, "fhir_payload")
+	fhirTempDir := filepath.Join(baseDir, "fhir_temp")
+
+	t.Setenv("SHARED_EXPORT_STAGING_DIR", sharedStagingDir)
+	t.Setenv("SHARED_EXPORT_DIR", sharedExportDir)
+	t.Setenv("FHIR_STAGING_DIR", fhirStagingDir)
+	t.Setenv("FHIR_PAYLOAD_DIR", fhirPayloadDir)
+	t.Setenv("FHIR_TEMP_DIR", fhirTempDir)
+	t.Setenv("BB_CLIENT_CERT_FILE", "../../shared_files/decrypted/bfd-dev-test-cert.pem")
+	t.Setenv("BB_CLIENT_KEY_FILE", "../../shared_files/decrypted/bfd-dev-test-key.pem")
+	t.Setenv("BB_CLIENT_CA_FILE", "../../shared_files/localhost.crt")
+
+	cfg := service.Config{
+		ACOConfigs: []service.ACOConfig{
+			{Pattern: "DPC-1", SharedExport: true},
+			{Pattern: "A1B2C", SharedExport: false},
+		},
+		RunoutConfig: service.RunoutConfig{ClaimThruDate: "2025-12-31"},
+	}
+	require.NoError(t, cfg.ComputeFields())
+
+	client.SetLogger(log.Worker)
+	ctx := context.WithValue(context.Background(), log.CtxLoggerKey, &log.StructuredLoggerEntry{Logger: log.Worker})
+
+	tests := []struct {
+		name             string
+		cmsID            string
+		requestingSystem string
+		jobID            int
+		expectedDirs     []string
+		expectedPerm     os.FileMode
+	}{
+		{
+			name:             "shared export creates 0755 directories",
+			cmsID:            "DPC-1",
+			requestingSystem: "dpc",
+			jobID:            9001,
+			expectedDirs: []string{
+				filepath.Join(sharedStagingDir, "9001"),
+				filepath.Join(sharedExportDir, "dpc"),
+				filepath.Join(sharedExportDir, "dpc", "9001"),
+			},
+			expectedPerm: 0755,
+		},
+		{
+			name:  "non-shared export creates 0744 directories",
+			cmsID: "A1B2C",
+			jobID: 9002,
+			expectedDirs: []string{
+				filepath.Join(fhirStagingDir, "9002"),
+				filepath.Join(fhirPayloadDir, "9002"),
+			},
+			expectedPerm: 0744,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			acoID := uuid.NewRandom()
+			j := models.Job{
+				ID:     uint(tt.jobID), // #nosec G115 -- test constant
+				ACOID:  acoID,
+				Status: models.JobStatusPending,
+			}
+			cmsID := tt.cmsID
+			r := &repository.MockRepository{}
+			defer r.AssertExpectations(t)
+			r.On("GetACOByUUID", testUtils.CtxMatcher, acoID).Return(&models.ACO{UUID: acoID, CMSID: &cmsID}, nil)
+			r.On("UpdateJobStatusCheckStatus", testUtils.CtxMatcher, j.ID, models.JobStatusPending, models.JobStatusInProgress).Return(nil)
+
+			w := &worker{r: r, cfg: cfg}
+			jobArgs := worker_types.JobEnqueueArgs{
+				ID:               tt.jobID,
+				ACOID:            acoID.String(),
+				CMSID:            tt.cmsID,
+				RequestingSystem: tt.requestingSystem,
+				ResourceType:     "Unsupported", // stop right after creating directories
+				BBBasePath:       constants.TestFHIRPath,
+			}
+
+			err := w.ProcessJob(ctx, 1, j, jobArgs)
+			assert.ErrorContains(t, err, "unsupported resource type requested")
+
+			for _, dir := range tt.expectedDirs {
+				info, statErr := os.Stat(dir)
+				require.NoError(t, statErr)
+				assert.Equal(t, tt.expectedPerm, info.Mode().Perm(), "unexpected permissions for %s", dir)
+			}
+		})
+	}
 }
 
 func (s *WorkerTestSuite) TestCompressFilesGzipLevel() {
