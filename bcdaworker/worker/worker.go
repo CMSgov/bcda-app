@@ -114,7 +114,6 @@ func (w *worker) ProcessJob(ctx context.Context, queJobID int64, job models.Job,
 		stagingPath = fmt.Sprintf("%s/%s", conf.GetEnv("SHARED_EXPORT_STAGING_DIR"), jobID)
 		payloadPath = fmt.Sprintf("%s/%s/%s", conf.GetEnv("SHARED_EXPORT_DIR"), jobArgs.RequestingSystem, jobID)
 		// S3 Files consumers mount the shared bucket read-only with non-root UIDs and need 0755 to traverse <RequestingSystem>/<jobID>.
-		// Only payloadPath needs 0755 while CheckJobCompleteAndCleanup moves individual files out of stagingPath; if switching to atomic directory rename, stagingPath will also need 0755.
 		payloadDirPerm = 0755
 	} else {
 		stagingPath = fmt.Sprintf("%s/%s", conf.GetEnv("FHIR_STAGING_DIR"), jobID)
