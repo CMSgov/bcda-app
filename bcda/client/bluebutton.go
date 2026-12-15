@@ -152,6 +152,11 @@ func SetLogger(log logrus.FieldLogger) {
 	logger = log
 }
 
+// GetLogger returns the logger currently configured for the client.
+func GetLogger() logrus.FieldLogger {
+	return logger
+}
+
 func (bbc *BlueButtonClient) GetPatient(jobData worker_types.JobEnqueueArgs, patientID string) (*fhir.Bundle, error) {
 	header := make(http.Header)
 	header.Add("IncludeAddressFields", "true")
