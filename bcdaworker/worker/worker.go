@@ -209,7 +209,7 @@ func compressFiles(ctx context.Context, tempDir string, stagingDir string) error
 			defer gzipWriter.Close()
 
 			// EOB FLOW Step 11
-			// Streams uncompressed NDJSON from FHIR_TEMP_DIR into FHIR_STAGING_DIR (EFS / S3 Files).
+			// Compresses NDJSON from FHIR_TEMP_DIR into FHIR_STAGING_DIR (EFS / S3 Files) via gzip.
 			// Optional cleanup: single-pass gzip in writeBBDataToFile avoids this second disk pass.
 			// Copy the data from the input file to the gzip writer
 			if _, err := io.Copy(gzipWriter, inputFile); err != nil {

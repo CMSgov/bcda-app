@@ -228,7 +228,7 @@ func (bbc *BlueButtonClient) GetClaimResponse(jobData worker_types.JobEnqueueArg
 }
 
 // EOB FLOW Step 5
-// Constructs the BFD ExplanationOfBenefit query. SSP is without lookback_periodand  have no
+// Constructs the BFD ExplanationOfBenefit query. SSP is without lookback_periodand have no
 // ClaimsWindow.Earliest bound, so non-_since or newly attributed pulls request full lifetime EoBs.
 func (bbc *BlueButtonClient) GetExplanationOfBenefit(jobData worker_types.JobEnqueueArgs, patientID string, claimsWindow ClaimsWindow) (*fhir.Bundle, error) {
 	header := make(http.Header)
