@@ -92,6 +92,8 @@ var _ APIClient = &BlueButtonClient{}
 func NewBlueButtonClient(config BlueButtonConfig) (*BlueButtonClient, error) {
 	certFile := conf.GetEnv("BB_CLIENT_CERT_FILE")
 	keyFile := conf.GetEnv("BB_CLIENT_KEY_FILE")
+	// EOB FLOW Step 2
+	// BB_CLIENT_PAGE_SIZE defaults to 0
 	pageSize := utils.GetEnvInt("BB_CLIENT_PAGE_SIZE", 0)
 	cert, err := tls.LoadX509KeyPair(certFile, keyFile)
 	if err != nil {
@@ -121,6 +123,8 @@ func NewBlueButtonClient(config BlueButtonConfig) (*BlueButtonClient, error) {
 		logger.Warn("Blue Button certificate check disabled")
 	}
 
+	// NEEDS IMPROVEMENT: IdleConnTimeout is 0 (unlimited) and ProcessJob creates a new Transport
+	// per subjob without calling CloseIdleConnections(). Share client per worker and set IdleConnTimeout.
 	transport := &http.Transport{
 		TLSClientConfig: tlsConfig,
 		// Ensure that we have compression enabled. This allows the transport to request for gzip content
@@ -223,6 +227,9 @@ func (bbc *BlueButtonClient) GetClaimResponse(jobData worker_types.JobEnqueueArg
 	return bbc.makeBundleDataRequest("POST", u, jobData, headers, strings.NewReader(params.Encode()))
 }
 
+// EOB FLOW Step 5
+// Constructs the BFD ExplanationOfBenefit query. SSP is without lookback_periodand  have no
+// ClaimsWindow.Earliest bound, so non-_since or newly attributed pulls request full lifetime EoBs.
 func (bbc *BlueButtonClient) GetExplanationOfBenefit(jobData worker_types.JobEnqueueArgs, patientID string, claimsWindow ClaimsWindow) (*fhir.Bundle, error) {
 	header := make(http.Header)
 	header.Add("IncludeTaxNumbers", "true")
@@ -258,6 +265,14 @@ func (bbc *BlueButtonClient) GetMetadata() (string, error) {
 	return bbc.getRawData("GET", jobData, u, nil, nil)
 }
 
+// EOB FLOW Step 6 (Paginate & Accumulate Bundle):
+// Loops over BFD nextURL links and merges all pages into one *fhir.Bundle in memory.
+//
+// NEEDS IMPROVEMENT
+// Even if BB_CLIENT_PAGE_SIZE > 0 is enabled, b.Entries = append(b.Entries, result.Entries...)
+// keeps every page resident in RAM until the beneficiary's entire claim history finishes fetching.
+// HOW TO FIX: Stream pages via a callback OR json.NewDecoder so each page
+// is written to disk and released before fetching nextURL, then enable BB_CLIENT_PAGE_SIZE
 func (bbc *BlueButtonClient) makeBundleDataRequest(method string, u *url.URL, jobData worker_types.JobEnqueueArgs, headers http.Header, body io.Reader) (*fhir.Bundle, error) {
 	var b *fhir.Bundle
 	for ok := true; ok; {
@@ -279,6 +294,14 @@ func (bbc *BlueButtonClient) makeBundleDataRequest(method string, u *url.URL, jo
 	return b, nil
 }
 
+// EOB FLOW Step 7
+// Retries failed BFD requests up to BB_REQUEST_MAX_TRIES (default 3) with exponential backoff.
+//
+// NEEDS IMPROVEMENT
+// http.NewRequest and backoff.RetryNotify do not receive ctx, so parent job cancellations or
+// River subjob timeouts do not abort in-flight BFD calls or backoff waits.
+// HOW TO FIX: Pass ctx through GetExplanationOfBenefit/makeBundleDataRequest/tryBundleRequest,
+// use http.NewRequestWithContext(ctx, ...), and wrap backoff with backoff.WithContext(b, ctx).
 func (bbc *BlueButtonClient) tryBundleRequest(method string, u *url.URL, jobData worker_types.JobEnqueueArgs, headers http.Header, body io.Reader) (*fhir.Bundle, *url.URL, error) {
 	var (
 		result  *fhir.Bundle
