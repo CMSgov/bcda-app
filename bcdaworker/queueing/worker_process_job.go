@@ -31,13 +31,12 @@ func (w *JobWorker) Timeout(*river.Job[worker_types.JobEnqueueArgs]) time.Durati
 }
 
 func (w *JobWorker) Work(ctx context.Context, rjob *river.Job[worker_types.JobEnqueueArgs]) error {
-	// EOB FLOW Step 1 (Subjob Execution, Timeout & Retry Guardrails):
+	// EOB FLOW Step 1
 	// River executes each subjob here with JobWorker.Timeout() (PROCESS_JOB_TIMEOUT_MINUTES,
 	// default 30m, overriding river.Config.JobTimeout of 10m) and MaxAttempts: 8 (river.go).
 	//
 	// NEEDS IMPROVEMENT (Ticket 9905 - Discarded subjobs strand parent jobs):
-	// If all 8 attempts fail (e.g. Exit code 137 OOM kills rescued after ~1h, or persistent BFD
-	// errors), River marks the subjob "discarded" without creating a job_key. CheckJobCompleteAndCleanup
+	// If all 8 attempts fail, River marks the subjob "discarded" without creating a job_key. CheckJobCompleteAndCleanup
 	// waits on completedCount >= j.JobCount, and CleanupJobWorker only sweeps Archived/Failed/Cancelled
 	// jobs, leaving the parent job stuck "In Progress" indefinitely.
 	// HOW TO FIX: On the final attempt (rjob.Attempt >= rjob.MaxAttempts) or via a River ErrorHandler,
@@ -45,7 +44,7 @@ func (w *JobWorker) Work(ctx context.Context, rjob *river.Job[worker_types.JobEn
 	//
 	// NEEDS IMPROVEMENT (Container runtime guardrail):
 	// GOMEMLIMIT is not configured in ECS (ops/services/23-worker/main.tf), so Go's GC is unaware
-	// of the cgroup ceiling under concurrent WORKER_POOL_SIZE bursts. Set GOMEMLIMIT to ~80-85% of
+	// of the ceiling under concurrent WORKER_POOL_SIZE bursts. Set GOMEMLIMIT to ~80-85% of
 	// container memory alongside streaming fixes.
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
