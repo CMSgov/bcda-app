@@ -100,6 +100,14 @@ func (w *worker) ProcessJob(ctx context.Context, queJobID int64, job models.Job,
 		return fmt.Errorf("processJob: could not update job status in database, err: %w", err)
 	}
 
+	// EOB FLOW Step 2
+	// Creates a fresh BlueButtonClient on every subjob invocation.
+	//
+	// NEEDS IMPROVEMENT
+	// NewBlueButtonClient reloads TLS certs/CA PEMs from disk and allocates a new http.Transport
+	// with IdleConnTimeout=0 (unlimited) and never calls CloseIdleConnections() on return.
+	// HOW TO FIX: Construct shared BlueButtonClient instances per BFD version once on JobWorker
+	// (like PrepareJobWorker) and configure an explicit IdleConnTimeout (90s) on http.Transport.
 	bb, err := client.NewBlueButtonClient(client.NewConfig(jobArgs.BBBasePath))
 	if err != nil {
 		return fmt.Errorf("processJob: could not create Blue Button client, err: %w", err)
@@ -120,6 +128,11 @@ func (w *worker) ProcessJob(ctx context.Context, queJobID int64, job models.Job,
 		payloadPath = fmt.Sprintf("%s/%s", conf.GetEnv("FHIR_PAYLOAD_DIR"), jobID)
 	}
 
+	// EOB FLOW Step 3
+	// Writes uncompressed NDJSON to local container ephemeral storage (FHIR_TEMP_DIR/<uuid>)
+	// before compressing to FHIR_STAGING_DIR (EFS or S3 Files).
+	// Note: SIGKILL skips defer os.RemoveAll(tempJobPath); orphaned files in
+	// FHIR_TEMP_DIR are only cleared on worker restart (clearTempDirectory in bcdaworker/cli/cli.go).
 	// Create a temporary path for the job files before they go into the staging directory
 	if err = utils.CreateDir(tempJobPath); err != nil {
 		return fmt.Errorf("processJob: could not create temporary directory on worker for jobID %s, err: %w", jobID, err)
@@ -298,7 +311,15 @@ func writeBBDataToFile(
 	benesWithDataCount := 0  // count of benes that had at least one resource returned from BFD (ie not an empty bundle)
 	totalBeneIDs := float64(len(jobArgs.BeneficiaryIDs))
 
+	// EOB FLOW Step 4
+	// Processes BeneficiaryIDs sequentially (batched at BCDA_FHIR_MAX_RECORDS_EOB=50).
 	for _, beneID := range jobArgs.BeneficiaryIDs {
+		// NEEDS IMPROVEMENT (Ticket 9905):
+		// Checking ctx.Err() == context.Canceled ignores context.DeadlineExceeded when
+		// JobWorker.Timeout() fires, so the loop continues executing and allocating after timeout.
+		// Additionally, ctx is not passed into bb.GetExplanationOfBenefit / tryBundleRequest.
+		// HOW TO FIX: Check ctx.Err() != nil and propagate ctx into BlueButtonClient HTTP requests
+		// and retry backoff.
 		// if the parent job was cancelled, stop processing beneIDs and fail the job
 		if ctx.Err() == context.Canceled {
 			return jobKeys, fmt.Errorf("job cancelled, err: %w", ctx.Err())
