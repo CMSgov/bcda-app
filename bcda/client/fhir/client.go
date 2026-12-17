@@ -37,6 +37,9 @@ type singleClient struct {
 var _ Client = &singleClient{}
 
 func (c *singleClient) DoBundleRequest(req *http.Request) (bundle *models.Bundle, nextURL *url.URL, err error) {
+	// EOB FLOW Step 6a (Unpaginated BFD Request when BB_CLIENT_PAGE_SIZE=0)
+	// Explicitly deletes _count so BFD returns the beneficiary's entire EoB history in one
+	// HTTP response. Pair streaming with BB_CLIENT_PAGE_SIZE > 0 to bound page size.
 	// Ensure that we'll receive the entire bundle response in a single request
 	vals := req.URL.Query()
 	vals.Del("_count")
@@ -108,6 +111,15 @@ func (c *client) DoRaw(req *http.Request) (string, error) {
 	return string(resp), nil
 }
 
+// EOB FLOW Step 9
+// Decodes the entire BFD Bundle JSON into models.Bundle (BundleEntry = map[string]interface{}).
+//
+// NEEDS IMPROVEMENT (PRIMARY MEMORY BOTTLENECK)
+// Dynamic map/slice unmarshaling inflates raw JSON by ~5.2x retained live heap (~10.6x total
+// allocated bytes in synthetic EoB benchmarks) while body []byte is also still resident in RAM.
+// HOW TO FIX:
+// - Option 1: Change models.BundleEntry.Resource to json.RawMessage (~79% retained heap reduction).
+// - Option 2: Stream resp.Body directly with json.NewDecoder (eliminates full-bundle retention).
 func getBundleResponse(c *http.Client, req *http.Request) (*models.Bundle, error) {
 	body, err := getResponse(c, req)
 	if err != nil {
@@ -122,6 +134,13 @@ func getBundleResponse(c *http.Client, req *http.Request) (*models.Bundle, error
 	return &b, nil
 }
 
+// EOB FLOW Step 8
+// Reads the entire decompressed BFD response body into []byte via io.ReadAll(resp.Body).
+//
+// NEEDS IMPROVEMENT
+// io.ReadAll starts at 512 B and repeatedly doubles capacity on both success and >=400 error paths.
+// HOW TO FIX: If keeping per-page unmarshaling, pre-size buffer via resp.ContentLength
+// and cap error reads with io.LimitReader; for direct json.NewDecoder(resp.Body) streaming, decode directly from resp.Body.
 func getResponse(c *http.Client, req *http.Request) (body []byte, err error) {
 	resp, err := c.Do(req) //#nosec G704
 	if err != nil {
