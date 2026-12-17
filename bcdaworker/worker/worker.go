@@ -208,6 +208,9 @@ func compressFiles(ctx context.Context, tempDir string, stagingDir string) error
 			}
 			defer gzipWriter.Close()
 
+			// EOB FLOW Step 11
+			// Streams uncompressed NDJSON from FHIR_TEMP_DIR into FHIR_STAGING_DIR (EFS / S3 Files).
+			// Optional cleanup: single-pass gzip in writeBBDataToFile avoids this second disk pass.
 			// Copy the data from the input file to the gzip writer
 			if _, err := io.Copy(gzipWriter, inputFile); err != nil {
 				return err
@@ -470,6 +473,17 @@ func appendErrorToFile(ctx context.Context, fileUUID string,
 	}
 }
 
+// EOB FLOW Step 10
+//
+// NEEDS IMPROVEMENT (PRIMARY CPU & ALLOCATION BOTTLENECK):
+// Never inspects or mutates fields inside entry["resource"], yet calls json.Marshal on the
+// expanded map[string]interface{} tree.
+// HOW TO FIX:
+//   - Option 1 (Recommended first step): Keep entry.Resource as raw JSON (json.RawMessage),
+//     run json.Compact on a reused buffer to strip whitespace/newlines, and write it with '\n'.
+//   - Option 2 (Direct streaming): Decode one entry at a time via json.NewDecoder(resp.Body),
+//     compact with json.Compact, and write immediately to w (eliminates full-bundle retention;
+//     HTTP retry rollback must flush w, Seek/Truncate the file, and call w.Reset(f)).
 func fhirBundleToResourceNDJSON(ctx context.Context, w *bufio.Writer, b *fhir.Bundle, jsonType, beneficiaryID, acoID, fileUUID string, tmpDir string) (hadData bool) {
 	defer w.Flush()
 	logger := log.GetCtxLogger(ctx)
@@ -524,6 +538,10 @@ func CheckJobCompleteAndCleanup(ctx context.Context, r repository.Repository, jo
 
 	logger.Debugf("completedCount: %d jobCount: %d", completedCount, j.JobCount)
 
+	// EOB FLOW Step 12 (Job Completion Check):
+	// Parent job only transitions to Completed once completedCount >= j.JobCount.
+	// See Step 1 note: discarded river_job subjobs never write a job_key, leaving parent jobs
+	// stuck "In Progress" unless handled on final attempt failure.
 	if completedCount >= j.JobCount {
 		files, err := os.ReadDir(stagingPath)
 		if err != nil {
