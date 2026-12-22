@@ -1,4 +1,4 @@
-FROM alpine:3.24
+FROM alpine:3.25
 
 RUN addgroup fhir && adduser -D inferno -G fhir && \
     apk update upgrade --no-cache && \
