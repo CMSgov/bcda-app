@@ -23,11 +23,11 @@ ports:
 health_check:
   path: "/_health"
   idle_timeout: 60
-  interval: 15
+  interval: 60
   healthy_threshold: 2
-  unhealthy_threshold: 5
+  retries: 3
   timeout: 5
-  start_period: 10
+  start_period: 60
   protocol: "HTTPS"
 
 log_retention_days: 30

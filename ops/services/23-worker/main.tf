@@ -79,7 +79,7 @@ module "ecs_worker" {
   health_check = {
     command     = ["CMD-SHELL", "bcdaworker health >> /proc/1/fd/1 2>&1  || exit 1"],
     interval    = local.config.health_check.interval,
-    retries     = local.config.health_check.unhealthy_threshold,
+    retries     = local.config.health_check.retries,
     startPeriod = local.config.health_check.start_period,
     timeout     = local.config.health_check.timeout
   }
