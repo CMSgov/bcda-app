@@ -35,11 +35,6 @@ DB_SG_ID=$(aws ec2 describe-security-groups \
   --query "SecurityGroups[0].GroupId" \
   --output text)
 
-PLATFORM_CIDR=$(aws ssm get-parameter \
-  --name "/cdap/sensitive/mgmt-vpc/cidr" \
-  --with-decryption \
-  --query "Parameter.Value" \
-  --output text)
 
 echo "VPC ID:      ${VPC_ID}" >&2
 echo "Worker SG:   ${WORKER_SG_ID}" >&2
@@ -94,9 +89,6 @@ print_import \
   "aws_vpc_security_group_ingress_rule.worker_sg_ingress_01" \
   "$(find_rule_by_sg $WORKER_SG_ID 3000 $ALB_SG_ID)"
 
-print_import \
-  "aws_vpc_security_group_ingress_rule.peering_worker_sg_ingress" \
-  "$(find_rule $WORKER_SG_ID 22 $PLATFORM_CIDR)"
 
 echo "Processing worker_sg egress rules..." >&2
 echo "# --- worker_sg egress rules ---"

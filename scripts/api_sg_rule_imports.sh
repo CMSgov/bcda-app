@@ -46,12 +46,6 @@ DB_SG_ID=$(aws ec2 describe-security-groups \
   --query "SecurityGroups[0].GroupId" \
   --output text)
 
-PLATFORM_CIDR=$(aws ssm get-parameter \
-  --name "/cdap/sensitive/mgmt-vpc/cidr" \
-  --with-decryption \
-  --query "Parameter.Value" \
-  --output text)
-
 echo "VPC ID:       ${VPC_ID}" >&2
 echo "App SG:       ${APP_SG_ID}" >&2
 echo "ALB SG:       ${ALB_SG_ID}" >&2
