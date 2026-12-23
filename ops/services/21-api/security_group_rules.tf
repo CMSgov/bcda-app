@@ -15,13 +15,6 @@ resource "aws_vpc_security_group_ingress_rule" "app_sg_ingress_http_01" {
   ip_protocol                  = "tcp"
 }
 
-resource "aws_vpc_security_group_ingress_rule" "peering_app_sg_ingress" {
-  security_group_id = data.aws_security_group.app_sg.id
-  cidr_ipv4         = module.platform.platform_cidr
-  from_port         = local.config.ports.ssh
-  to_port           = local.config.ports.ssh
-  ip_protocol       = "tcp"
-}
 
 resource "aws_vpc_security_group_egress_rule" "app_sg_egress" {
   security_group_id = data.aws_security_group.app_sg.id
