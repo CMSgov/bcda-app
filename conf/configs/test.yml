@@ -94,6 +94,12 @@ aco_config:
       data:
         - 'adjudicated'
         - 'partially-adjudicated'
+    - model: 'AB2D'
+      shared_export: true
+      name_pattern: '^AB2D-\d+$'
+      data:
+        - 'adjudicated'
+        - 'partially-adjudicated'
     - model: 'LEAD'
       name_pattern: '^L\d{4}$'
       performance_year_transition: '01/01'
@@ -122,6 +128,8 @@ v1_v2_deny_regexes:
   - '^IOTA\d{3}'
   - '^ACCES\d{5}$'
   - '^GUIDE-\d{4}$'
+  - '^DPC-\d+$'
+  - '^AB2D-\d+$'
   - '^(H[A-Z]{2}[SHPG]|MD)\d{4}$'
 v3_no_partial_claims_models:
   - 'GUIDE'
