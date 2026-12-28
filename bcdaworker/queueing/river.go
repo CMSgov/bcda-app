@@ -1,9 +1,9 @@
 /*
 Package queueing implements "job" processing for bulk export requests
 
-Job Processing is handled by RiverQueue and consists of three main components:
-1. ProcessJob: Main job, ie bulk export requests.
-2. PrepareJob: Handles logic dedicated to creating subjobs for ProcessJob.
+Job Processing (ie a clients data/bulk exportrequest) is handled by RiverQueue and consists of three main components:
+1. PrepareJob: Handles logic dedicated to creating subjobs.
+2. ProcessJob: Subjob, handles the processing of a group of benes using the params to query BFD and write to storage.
 3. CleanupJob: Handles cleaning up old/archived bulk export job files.
 
 There are three workers for each step above; they are assigned a "kind" of work and do that work only.
@@ -48,20 +48,32 @@ func CreateRiverClient(logger *slog.Logger, db *sql.DB, numWorkers int, cfg serv
 	}
 	river.AddWorker(workers, &JobWorker{db: db, cfg: cfg})
 	river.AddWorker(workers, NewCleanupJobWorker(db))
+	river.AddWorker(workers, &QueueCountJobWorker{db: db})
 	river.AddWorker(workers, prepareWorker)
 	river.AddWorker(workers, prepareSharedWorker)
 
-	schedule, err := cron.ParseStandard("0 11,23 * * *")
-
+	cleanupSchedule, err := cron.ParseStandard("0 11,23 * * *") // twice a day, 11am and 11pm
 	if err != nil {
-		panic("Invalid cron schedule")
+		panic("Invalid cron cleanupSchedule")
+	}
+
+	queueCountSchedule, err := cron.ParseStandard("* * * * *") // once a minute
+	if err != nil {
+		panic("Invalid cron queueCountSchedule")
 	}
 
 	periodicJobs := []*river.PeriodicJob{
 		river.NewPeriodicJob(
-			schedule,
+			cleanupSchedule,
 			func() (river.JobArgs, *river.InsertOpts) {
 				return worker_types.CleanupJobArgs{}, &river.InsertOpts{}
+			},
+			&river.PeriodicJobOpts{},
+		),
+		river.NewPeriodicJob(
+			queueCountSchedule,
+			func() (river.JobArgs, *river.InsertOpts) {
+				return worker_types.QueueCountJobArgs{}, &river.InsertOpts{}
 			},
 			&river.PeriodicJobOpts{},
 		),

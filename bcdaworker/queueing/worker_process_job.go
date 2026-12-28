@@ -60,8 +60,6 @@ func (w *JobWorker) Work(ctx context.Context, rjob *river.Job[worker_types.JobEn
 			workerInstance := worker.NewWorker(mainDB, w.cfg)
 			repo := postgres.NewRepository(mainDB)
 
-			defer updateJobQueueCountCloudwatchMetric(ctx, mainDB, logger)
-
 			exportJob, err, ackJob := validateJob(ctx, w.cfg, ValidateJobConfig{
 				WorkerInstance: workerInstance,
 				Logger:         logger,
