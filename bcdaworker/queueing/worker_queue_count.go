@@ -4,11 +4,11 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"os"
 
 	bcdaaws "github.com/CMSgov/bcda-app/bcda/aws"
 	"github.com/CMSgov/bcda-app/bcda/constants"
 	"github.com/CMSgov/bcda-app/bcdaworker/queueing/worker_types"
-	"github.com/CMSgov/bcda-app/conf"
 	"github.com/CMSgov/bcda-app/log"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
@@ -33,46 +33,28 @@ func (w *QueueCountJobWorker) Work(ctx context.Context, rjob *river.Job[worker_t
 
 	cfg, err := config.LoadDefaultConfig(ctx, config.WithRegion(constants.DefaultRegion))
 	if err != nil {
-		return fmt.Errorf("error configuring cloudwatch client: %+w", err)
+		logger.Errorf("error configuring client: %+v", err)
+		return err
 	}
 	client := cloudwatch.NewFromConfig(cfg)
 
-	err = updateJobQueueCountCloudwatchMetric(ctx, w.db, client)
+	queueCount, err := getJobQueueCount(w.db)
 	if err != nil {
-		logger.Errorf("Failed to update job queue count Cloudwatch metric, err: %v", err)
+		logger.Errorf("failed to get job queue count: %+v", err)
+		return err
 	}
 
-	return nil
-}
-
-func updateJobQueueCountCloudwatchMetric(ctx context.Context, db *sql.DB, client bcdaaws.CustomCloudwatchClient) error {
-	cloudWatchEnv := conf.GetEnv("DEPLOYMENT_TARGET")
-
-	if cloudWatchEnv != "" {
-		queueCount, err := getJobQueueCount(db)
-		if err != nil {
-			return err
-		}
-
-		err = bcdaaws.PutMetricSample(
-			ctx,
-			client,
-			"BCDA",
-			"JobQueueCount",
-			"Count",
-			queueCount,
-			[]types.Dimension{{Name: aws.String("Environment"), Value: aws.String(cloudWatchEnv)}},
-		)
-		if err != nil {
-			return err
-		}
+	err = updateJobQueueCount(ctx, client, queueCount)
+	if err != nil {
+		logger.Errorf("failed to update job queue count metric: %+v", err)
+		return err
 	}
 
 	return nil
 }
 
 func getJobQueueCount(db *sql.DB) (float64, error) {
-	row := db.QueryRow(`SELECT COUNT(*) FROM river_job WHERE state NOT IN ('completed', 'cancelled', 'discarded');`)
+	row := db.QueryRow(`SELECT COUNT(*) FROM river_job WHERE kind = 'ProcessJob' AND state NOT IN ('completed', 'cancelled', 'discarded');`)
 
 	var count int
 	if err := row.Scan(&count); err != nil {
@@ -80,4 +62,27 @@ func getJobQueueCount(db *sql.DB) (float64, error) {
 	}
 
 	return float64(count), nil
+}
+
+func updateJobQueueCount(ctx context.Context, client bcdaaws.CustomCloudwatchClient, queueCount float64) error {
+	cloudWatchEnv := os.Getenv("DEPLOYMENT_TARGET")
+
+	if cloudWatchEnv == "" {
+		return fmt.Errorf("no deployment target (env) set")
+	}
+
+	err := bcdaaws.PutMetricSample(
+		ctx,
+		client,
+		"BCDA",
+		"JobQueueCount",
+		"Count",
+		queueCount,
+		[]types.Dimension{{Name: aws.String("Environment"), Value: aws.String(cloudWatchEnv)}},
+	)
+	if err != nil {
+		return err
+	}
+
+	return nil
 }

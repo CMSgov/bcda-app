@@ -23,8 +23,7 @@ type JobWorker struct {
 	cfg service.Config
 }
 
-// previously this was set to -1 which translates to no timeout, 30m seems like plenty of time
-// to handle a subjob, but could do with some future adjustment if needed
+// 30m seems like plenty of time to handle a singlesubjob, but could do with some future adjustment if needed
 func (w *JobWorker) Timeout(*river.Job[worker_types.JobEnqueueArgs]) time.Duration {
 	minutes := utils.GetEnvInt("PROCESS_JOB_TIMEOUT_MINUTES", 30)
 	return time.Duration(minutes) * time.Minute

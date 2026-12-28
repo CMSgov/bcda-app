@@ -1,10 +1,11 @@
 /*
 Package queueing implements "job" processing for bulk export requests
 
-Job Processing (ie a clients data/bulk exportrequest) is handled by RiverQueue and consists of three main components:
-1. PrepareJob: Handles logic dedicated to creating subjobs.
+Job Processing (ie a clients data/bulk exportrequest) is handled by RiverQueue and consists of the following components:
+1. PrepareJob/PrepareSharedJob: Handles logic dedicated to creating subjobs.
 2. ProcessJob: Subjob, handles the processing of a group of benes using the params to query BFD and write to storage.
 3. CleanupJob: Handles cleaning up old/archived bulk export job files.
+4. QueueCountJob: Handles updating the job queue count metric in Cloudwatch which manages worker instance scaling.
 
 There are three workers for each step above; they are assigned a "kind" of work and do that work only.
 
