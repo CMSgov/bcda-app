@@ -31,20 +31,13 @@ func (w *QueueCountJobWorker) Work(ctx context.Context, rjob *river.Job[worker_t
 	})
 	logger.Info("running QueueCount Job")
 
-	cfg, err := config.LoadDefaultConfig(ctx, config.WithRegion(constants.DefaultRegion))
-	if err != nil {
-		logger.Errorf("error configuring client: %+v", err)
-		return err
-	}
-	client := cloudwatch.NewFromConfig(cfg)
-
 	queueCount, err := getJobQueueCount(w.db)
 	if err != nil {
 		logger.Errorf("failed to get job queue count: %+v", err)
 		return err
 	}
 
-	err = updateJobQueueCount(ctx, client, queueCount)
+	err = updateJobQueueCount(ctx, queueCount)
 	if err != nil {
 		logger.Errorf("failed to update job queue count metric: %+v", err)
 		return err
@@ -64,14 +57,19 @@ func getJobQueueCount(db *sql.DB) (float64, error) {
 	return float64(count), nil
 }
 
-func updateJobQueueCount(ctx context.Context, client bcdaaws.CustomCloudwatchClient, queueCount float64) error {
-	cloudWatchEnv := os.Getenv("DEPLOYMENT_TARGET")
+func updateJobQueueCount(ctx context.Context, queueCount float64) error {
+	cfg, err := config.LoadDefaultConfig(ctx, config.WithRegion(constants.DefaultRegion))
+	if err != nil {
+		return err
+	}
+	client := cloudwatch.NewFromConfig(cfg)
 
+	cloudWatchEnv := os.Getenv("DEPLOYMENT_TARGET")
 	if cloudWatchEnv == "" {
 		return fmt.Errorf("no deployment target (env) set")
 	}
 
-	err := bcdaaws.PutMetricSample(
+	err = bcdaaws.PutMetricSample(
 		ctx,
 		client,
 		"BCDA",

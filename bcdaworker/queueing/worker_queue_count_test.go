@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/CMSgov/bcda-app/bcda/api/request_types"
-	bcdaaws "github.com/CMSgov/bcda-app/bcda/aws"
 	"github.com/CMSgov/bcda-app/bcda/models"
 	"github.com/CMSgov/bcda-app/bcda/models/postgres"
 	"github.com/CMSgov/bcda-app/bcda/service"
@@ -126,19 +125,17 @@ func (s *QueueCountWorkerTestSuite) TestGetJobQueueCount() {
 func (s *QueueCountWorkerTestSuite) TestUpdateJobQueueCount() {
 	s.T().Run("happy path", func(t *testing.T) {
 		s.T().Setenv("DEPLOYMENT_TARGET", "testing")
-		mockClient := &bcdaaws.MockCloudwatchClient{}
 
-		err := updateJobQueueCount(s.T().Context(), mockClient, 5)
+		err := updateJobQueueCount(t.Context(), 5)
 
-		assert.NoError(s.T(), err)
+		assert.NoError(t, err)
 	})
 
 	s.T().Run("no deployment target (env) set", func(t *testing.T) {
 		s.T().Setenv("DEPLOYMENT_TARGET", "")
-		mockClient := &bcdaaws.MockCloudwatchClient{}
 
-		err := updateJobQueueCount(s.T().Context(), mockClient, 5)
+		err := updateJobQueueCount(t.Context(), 5)
 
-		assert.Error(s.T(), err)
+		assert.Error(t, err)
 	})
 }
