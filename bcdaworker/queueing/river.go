@@ -67,14 +67,14 @@ func CreateRiverClient(logger *slog.Logger, db *sql.DB, numWorkers int, cfg serv
 		river.NewPeriodicJob(
 			cleanupSchedule,
 			func() (river.JobArgs, *river.InsertOpts) {
-				return worker_types.CleanupJobArgs{}, &river.InsertOpts{}
+				return worker_types.CleanupJobArgs{}, &river.InsertOpts{Priority: 2}
 			},
 			&river.PeriodicJobOpts{},
 		),
 		river.NewPeriodicJob(
 			queueCountSchedule,
 			func() (river.JobArgs, *river.InsertOpts) {
-				return worker_types.QueueCountJobArgs{}, &river.InsertOpts{}
+				return worker_types.QueueCountJobArgs{}, &river.InsertOpts{Priority: 2}
 			},
 			&river.PeriodicJobOpts{},
 		),

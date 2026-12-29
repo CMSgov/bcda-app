@@ -29,7 +29,6 @@ func (w *QueueCountJobWorker) Work(ctx context.Context, rjob *river.Job[worker_t
 		"job_type": "queue_count",
 		"job_id":   rjob.ID,
 	})
-	logger.Info("running QueueCount Job")
 
 	queueCount, err := getJobQueueCount(w.db)
 	if err != nil {

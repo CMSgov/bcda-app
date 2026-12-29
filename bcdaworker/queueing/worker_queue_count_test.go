@@ -9,13 +9,16 @@ import (
 	"github.com/CMSgov/bcda-app/bcda/api/request_types"
 	"github.com/CMSgov/bcda-app/bcda/models"
 	"github.com/CMSgov/bcda-app/bcda/models/postgres"
-	"github.com/CMSgov/bcda-app/bcda/service"
 	"github.com/CMSgov/bcda-app/bcda/web/middleware"
+	"github.com/CMSgov/bcda-app/bcdaworker/queueing/worker_types"
 	"github.com/CMSgov/bcda-app/db"
 	"github.com/CMSgov/bcda-app/log"
 	authMw "github.com/CMSgov/bcda-app/middleware"
 	pgxv5Pool "github.com/jackc/pgx/v5/pgxpool"
 	"github.com/pborman/uuid"
+	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/riverdriver/riverpgxv5"
+	"github.com/riverqueue/river/rivertest"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -76,10 +79,27 @@ func (s *QueueCountWorkerTestSuite) TearDownTest() {
 	require.NoError(s.T(), err)
 }
 
-func (s *QueueCountWorkerTestSuite) TestNewPrepareSharedJobWorker() {
-	w, err := NewPrepareSharedJobWorker(s.db, s.pool, service.Config{})
-	assert.Nil(s.T(), err)
-	assert.NotEmpty(s.T(), w)
+func (s *QueueCountWorkerTestSuite) TestWork_Integration() {
+	jobArgs := &river.Job[worker_types.QueueCountJobArgs]{
+		Args: worker_types.QueueCountJobArgs{},
+	}
+
+	worker := &QueueCountJobWorker{db: s.db}
+	driver := riverpgxv5.New(s.pool)
+	err := driver.GetExecutor().Exec(context.Background(), `delete from river_job`)
+	if err != nil {
+		s.T().Log(err)
+	}
+	w := rivertest.NewWorker(s.T(), driver, &river.Config{}, worker)
+	d := s.pool
+	tx, err := d.Begin(s.ctx)
+	if err != nil {
+		s.T().Log(err)
+	}
+
+	result, err := w.Work(s.ctx, s.T(), tx, jobArgs.Args, &river.InsertOpts{})
+	assert.NoError(s.T(), err)
+	assert.Equal(s.T(), river.EventKindJobCompleted, result.EventKind)
 }
 
 func (s *QueueCountWorkerTestSuite) TestGetJobQueueCount() {
