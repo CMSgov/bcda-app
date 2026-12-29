@@ -13,7 +13,6 @@ import (
 	"github.com/CMSgov/bcda-app/bcdaworker/queueing/worker_types"
 	"github.com/CMSgov/bcda-app/db"
 	"github.com/CMSgov/bcda-app/log"
-	authMw "github.com/CMSgov/bcda-app/middleware"
 	pgxv5Pool "github.com/jackc/pgx/v5/pgxpool"
 	"github.com/pborman/uuid"
 	"github.com/riverqueue/river"
@@ -31,7 +30,6 @@ type QueueCountWorkerTestSuite struct {
 	r           models.Repository
 	db          *sql.DB
 	pool        *pgxv5Pool.Pool
-	ctx         context.Context
 	dbContainer db.TestDatabaseContainer
 }
 
@@ -55,8 +53,6 @@ func (s *QueueCountWorkerTestSuite) TearDownSuite() {
 
 func (s *QueueCountWorkerTestSuite) SetupTest() {
 	var err error
-	err = s.dbContainer.ExecuteDir("testdata/")
-	require.NoError(s.T(), err)
 	s.db, err = s.dbContainer.NewSqlDbConnection()
 	require.NoError(s.T(), err)
 	s.pool, err = s.dbContainer.NewPgxPoolConnection()
@@ -68,7 +64,6 @@ func (s *QueueCountWorkerTestSuite) SetupTest() {
 	newLogEntry := &log.StructuredLoggerEntry{Logger: lggr.WithFields(logrus.Fields{"cms_id": "A9999", "transaction_id": uuid.NewRandom().String()})}
 	ctx := context.WithValue(context.Background(), log.CtxLoggerKey, newLogEntry)
 	ctx = middleware.SetRequestParamsCtx(ctx, request_types.RequestParameters{})
-	s.ctx = context.WithValue(ctx, authMw.CtxTransactionKey, uuid.New())
 }
 
 func (s *QueueCountWorkerTestSuite) TearDownTest() {
@@ -92,12 +87,15 @@ func (s *QueueCountWorkerTestSuite) TestWork_Integration() {
 	}
 	w := rivertest.NewWorker(s.T(), driver, &river.Config{}, worker)
 	d := s.pool
-	tx, err := d.Begin(s.ctx)
+	tx, err := d.Begin(s.T().Context())
+	defer func() {
+		assert.NoError(s.T(), tx.Rollback(s.T().Context()))
+	}()
 	if err != nil {
 		s.T().Log(err)
 	}
 
-	result, err := w.Work(s.ctx, s.T(), tx, jobArgs.Args, &river.InsertOpts{})
+	result, err := w.Work(s.T().Context(), s.T(), tx, jobArgs.Args, &river.InsertOpts{})
 	assert.NoError(s.T(), err)
 	assert.Equal(s.T(), river.EventKindJobCompleted, result.EventKind)
 }
