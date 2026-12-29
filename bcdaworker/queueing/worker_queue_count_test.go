@@ -6,19 +6,14 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/CMSgov/bcda-app/bcda/api/request_types"
 	"github.com/CMSgov/bcda-app/bcda/models"
 	"github.com/CMSgov/bcda-app/bcda/models/postgres"
-	"github.com/CMSgov/bcda-app/bcda/web/middleware"
 	"github.com/CMSgov/bcda-app/bcdaworker/queueing/worker_types"
 	"github.com/CMSgov/bcda-app/db"
-	"github.com/CMSgov/bcda-app/log"
 	pgxv5Pool "github.com/jackc/pgx/v5/pgxpool"
-	"github.com/pborman/uuid"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
 	"github.com/riverqueue/river/rivertest"
-	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
@@ -59,11 +54,6 @@ func (s *QueueCountWorkerTestSuite) SetupTest() {
 	require.NoError(s.T(), err)
 	s.r = postgres.NewRepository(s.db)
 	require.NoError(s.T(), err)
-
-	var lggr logrus.Logger
-	newLogEntry := &log.StructuredLoggerEntry{Logger: lggr.WithFields(logrus.Fields{"cms_id": "A9999", "transaction_id": uuid.NewRandom().String()})}
-	ctx := context.WithValue(context.Background(), log.CtxLoggerKey, newLogEntry)
-	ctx = middleware.SetRequestParamsCtx(ctx, request_types.RequestParameters{})
 }
 
 func (s *QueueCountWorkerTestSuite) TearDownTest() {
