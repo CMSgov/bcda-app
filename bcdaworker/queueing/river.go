@@ -1,7 +1,7 @@
 /*
 Package queueing implements "job" processing for bulk export requests
 
-Job Processing (ie a clients data/bulk exportrequest) is handled by RiverQueue and consists of the following components:
+Job Processing (ie a client's data/bulk export request) is handled by RiverQueue and consists of the following components:
 1. PrepareJob/PrepareSharedJob: Handles logic dedicated to creating subjobs.
 2. ProcessJob: Subjob, handles the processing of a group of benes using the params to query BFD and write to storage.
 3. CleanupJob: Handles cleaning up old/archived bulk export job files.
